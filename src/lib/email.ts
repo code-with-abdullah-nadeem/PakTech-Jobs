@@ -18,21 +18,45 @@ export interface EmailPayload {
  * admin dashboard never overstates what actually went out.
  */
 export async function sendEmail(payload: EmailPayload): Promise<boolean> {
+  return (await sendEmailDetailed(payload)).ok;
+}
+
+export interface DetailedEmailPayload extends EmailPayload {
+  from?: string;
+  replyTo?: string;
+  text?: string;
+  headers?: Record<string, string>;
+}
+
+/**
+ * Like sendEmail, but returns Resend's message id (used to match bounce and
+ * complaint webhooks back to the send) and accepts sender overrides.
+ *
+ * Outreach passes `client` so cold mail can run on its own Resend key/domain;
+ * a reputation problem there then cannot take down transactional mail.
+ */
+export async function sendEmailDetailed(
+  payload: DetailedEmailPayload,
+  client: Resend = resend
+): Promise<{ ok: boolean; id: string | null; error?: string }> {
   try {
-    const { error } = await resend.emails.send({
-      from: FROM,
+    const { data, error } = await client.emails.send({
+      from: payload.from ?? FROM,
       to: payload.to,
       subject: payload.subject,
       html: payload.html,
+      ...(payload.text ? { text: payload.text } : {}),
+      ...(payload.replyTo ? { replyTo: payload.replyTo } : {}),
+      ...(payload.headers ? { headers: payload.headers } : {}),
     });
     if (error) {
       console.error("[email] send rejected:", error);
-      return false;
+      return { ok: false, id: null, error: error.message };
     }
-    return true;
+    return { ok: true, id: data?.id ?? null };
   } catch (error) {
     console.error("[email] send error:", error);
-    return false;
+    return { ok: false, id: null, error: error instanceof Error ? error.message : String(error) };
   }
 }
 

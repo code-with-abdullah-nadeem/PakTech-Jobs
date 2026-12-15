@@ -224,6 +224,18 @@ model JobPost {
   applyUrl             String?
   isPremium            Boolean   @default(false)
 
+  // Aggregated listings. Null `source` means the job was posted natively by a
+  // recruiter; otherwise it names the FeedKind it was imported from, and
+  // `externalId` is that feed's own id, so re-imports update instead of duplicate.
+  source               String?
+  externalId           String?
+  /// Employer name for imported jobs — the `recruiter` is the system feed user.
+  companyName          String?
+  companyLogoUrl       String?
+  /// Original listing page, for attribution. `applyUrl` is where Apply goes.
+  sourceUrl            String?
+  lastSeenAt           DateTime?
+
   applications      Application[]
   savedByUsers      SavedJob[]
   promotionRequests PromotionRequest[]
@@ -232,6 +244,8 @@ model JobPost {
   @@index([jobType])
   @@index([experienceLevel])
   @@index([isActive, isClosed])
+  @@unique([source, externalId])
+  @@index([source])
 }
 
 model Application {
@@ -562,4 +576,120 @@ model PlanEnquiry {
 
   @@index([status, createdAt])
   @@index([recruiterId])
+}
+
+// --- Job feeds --------------------------------------------------------------
+
+enum FeedKind {
+  GREENHOUSE
+  LEVER
+  ASHBY
+  REMOTIVE
+  REMOTEOK
+  JOBICY
+  HIMALAYAS
+}
+
+/// A public job feed the ingest cron pulls from. ATS kinds (Greenhouse, Lever,
+/// Ashby) take the company's board token as `identifier`; aggregator kinds use
+/// it as an optional query (e.g. Himalayas country).
+model FeedSource {
+  id           String    @id @default(cuid())
+  kind         FeedKind
+  identifier   String    @default("")
+  label        String
+  isActive     Boolean   @default(true)
+  /// Only keep jobs located in / open to Pakistan. Off for PK-only boards.
+  requirePakistanEligible Boolean @default(true)
+  lastRunAt    DateTime?
+  lastStatus   String?
+  lastError    String?
+  lastFetched  Int       @default(0)
+  lastImported Int       @default(0)
+  createdAt    DateTime  @default(now())
+
+  @@unique([kind, identifier])
+}
+
+// --- Employer outreach ------------------------------------------------------
+
+enum LeadStatus {
+  NEW
+  ACTIVE
+  CONVERTED
+  UNSUBSCRIBED
+  BOUNCED
+  COMPLAINED
+  INVALID
+  EXHAUSTED
+  PAUSED
+}
+
+enum LeadSource {
+  JOB_DESCRIPTION
+  COMPANY_WEBSITE
+  ADMIN_IMPORT
+}
+
+/// A hiring contact who is not (yet) a user. Only business addresses that a
+/// company published itself — in a job ad or on its own site — or that an admin
+/// imported are stored here.
+model EmployerLead {
+  id               String     @id @default(cuid())
+  email            String     @unique
+  name             String?
+  companyName      String?
+  domain           String?
+  source           LeadSource
+  sourceUrl        String?
+  /// Most recent imported job from this company — personalises the email.
+  jobTitle         String?
+  jobPostId        String?
+  status           LeadStatus @default(NEW)
+  /// Emails sent so far in the sequence.
+  step             Int        @default(0)
+  lastContactedAt  DateTime?
+  nextContactAt    DateTime?
+  unsubscribeToken String     @unique
+  convertedUserId  String?
+  notes            String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  emails LeadEmailLog[]
+
+  @@index([status, nextContactAt])
+  @@index([domain])
+}
+
+model LeadEmailLog {
+  id       String       @id @default(cuid())
+  leadId   String
+  lead     EmployerLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  step     Int
+  subject  String
+  resendId String?
+  sentAt   DateTime     @default(now())
+
+  @@index([leadId])
+  @@index([sentAt])
+  @@index([resendId])
+}
+
+/// A company website queued for contact discovery.
+model CompanyTarget {
+  id            String    @id @default(cuid())
+  domain        String    @unique
+  companyName   String?
+  lastCrawledAt DateTime?
+  emailsFound   Int       @default(0)
+  lastError     String?
+  createdAt     DateTime  @default(now())
+}
+
+/// Small key/value store for admin-controlled switches (e.g. outreach on/off).
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
 }

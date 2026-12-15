@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useSession } from "next-auth/react";
-import { io, Socket } from "socket.io-client";
+import { usePolling } from "@/hooks/usePolling";
 
 interface Notification {
   id: string;
@@ -28,33 +28,24 @@ export default function NotificationBell() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const socketRef = useRef<Socket | null>(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  useEffect(() => {
-    if (!userId) return;
-    fetch("/api/notifications")
-      .then((r) => r.json())
-      .then((data: Notification[]) => {
+  const load = useCallback(() => {
+    return fetch("/api/notifications")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: Notification[] | null) => {
         if (Array.isArray(data)) setNotifications(data.slice(0, 20));
       })
       .catch(() => {});
-  }, [userId]);
+  }, []);
 
   useEffect(() => {
-    if (!userId) return;
-    const socket = io(window.location.origin, {
-      path: "/api/socketio",
-      reconnectionAttempts: 5,
-      reconnectionDelay: 2000,
-    });
-    socketRef.current = socket;
-    socket.on("notification:new", (notification: Notification) => {
-      setNotifications((prev) => [notification, ...prev].slice(0, 20));
-    });
-    return () => { socket.disconnect(); socketRef.current = null; };
-  }, [userId]);
+    if (userId) load();
+  }, [userId, load]);
+
+  // New notifications appear within a minute while the tab is open.
+  usePolling(load, 60_000, !!userId);
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {

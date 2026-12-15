@@ -9,6 +9,8 @@ interface AIAnalysis {
   strengths: string[];
   weaknesses: string[];
   improvements: string[];
+  /** Out of 10. */
+  score?: number;
   overallReport: string;
 }
 
@@ -451,8 +453,11 @@ export default function ResumeStrengthChecker() {
 
               {/* Overall Report */}
               <div className="p-6 rounded-2xl border border-primary/30 bg-primary/5">
-                <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-                  <span className="text-2xl">📊</span> Overall Report
+                <h3 className="font-bold text-lg mb-4 flex items-baseline justify-between gap-2">
+                  <span>Overall report</span>
+                  {typeof aiAnalysis.score === "number" && (
+                    <span className="tabular text-2xl">{aiAnalysis.score}<span className="text-sm font-normal text-muted"> / 10</span></span>
+                  )}
                 </h3>
                 <p className="text-sm text-muted leading-relaxed">{aiAnalysis.overallReport}</p>
               </div>

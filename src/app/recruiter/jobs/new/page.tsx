@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, KeyboardEvent } from "react";
+import { categorize } from "@/lib/feeds/normalize";
 import { useRouter } from "next/navigation";
 import PremiumListingToggle from "@/components/PremiumListingToggle";
 import type { EmployerTier } from "@/lib/enterpriseTier";
@@ -58,6 +59,8 @@ export default function NewJobPage() {
   const [requiredFields, setRequiredFields] = useState<string[]>(["name", "email"]);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState("");
 
   // Premium listing state
   const [isPremium, setIsPremium] = useState(false);
@@ -117,10 +120,8 @@ export default function NewJobPage() {
     const errs: FormErrors = {};
     if (!title.trim()) errs.title = "Title is required";
     if (!description.trim()) errs.description = "Description is required";
-    if (!location.trim()) errs.location = "Location is required";
     if (!city.trim()) errs.city = "City is required";
     if (skills.length === 0) errs.skills = "At least one skill is required";
-    if (categories.length === 0) errs.category = "At least one category is required";
     if (!experienceLevel) errs.experienceLevel = "Experience level is required";
     if (!jobType) errs.jobType = "Job type is required";
 
@@ -142,6 +143,38 @@ export default function NewJobPage() {
     return errs;
   }
 
+  // ── AI draft ─────────────────────────────────────────────────────────────────
+
+  async function draftDescription() {
+    if (!title.trim()) {
+      setDraftError("Add a job title first, then the AI can draft the rest.");
+      return;
+    }
+    if (description.trim() && !confirm("Replace the description you've written with an AI draft?")) return;
+    setDrafting(true);
+    setDraftError("");
+    try {
+      const res = await fetch("/api/ai/generate-job-description", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim(),
+          skills: skillInput.trim() ? [...skills, skillInput.trim()] : skills,
+          experienceLevel: experienceLevel || undefined,
+          jobType: jobType || undefined,
+          city: city.trim() || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.description) throw new Error(data.error || "The AI couldn't write a draft. Try again.");
+      setDescription(data.description);
+    } catch (err) {
+      setDraftError(err instanceof Error ? err.message : "The AI couldn't write a draft. Try again.");
+    } finally {
+      setDrafting(false);
+    }
+  }
+
   // ── Submit ───────────────────────────────────────────────────────────────────
 
   async function handleSubmit(e: React.FormEvent) {
@@ -161,10 +194,10 @@ export default function NewJobPage() {
     const errs = validate();
     // Re-check with flushed values
     if (finalSkills.length === 0) errs.skills = "At least one skill is required";
-    if (finalCategories.length === 0) errs.category = "At least one category is required";
 
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
@@ -179,21 +212,23 @@ export default function NewJobPage() {
           title: title.trim(),
           description: description.trim(),
           skills: finalSkills,
-          location: location.trim(),
+          // Area is optional; fall back to the city so listings always show a place.
+          location: location.trim() || city.trim(),
           city: city.trim(),
           salaryMin: Number(salaryMin),
           salaryMax: Number(salaryMax),
           experienceLevel,
           jobType,
-          category: finalCategories,
+          category: finalCategories.length > 0 ? finalCategories : categorize(title, finalSkills),
           requiredFields,
           isPremium,
         }),
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        setErrors({ general: data.error || "Failed to create job post" });
+        const data = await res.json().catch(() => ({}));
+        setErrors({ general: data.error || "Couldn't publish the job. Check the fields and try again." });
+        window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
 
@@ -238,10 +273,17 @@ export default function NewJobPage() {
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              rows={5}
+              rows={description ? 14 : 5}
               placeholder="Describe the role, responsibilities, and requirements..."
               className={inputCls(!!errors.description)}
             />
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <button type="button" onClick={draftDescription} disabled={drafting} className="btn btn-quiet h-9 px-3 text-[14px]">
+                {drafting ? "Writing a draft…" : description ? "Rewrite with AI" : "Write it for me with AI"}
+              </button>
+              <span className="text-[13px] text-muted">Uses the title, skills, level and city above. Read and edit it before publishing.</span>
+            </div>
+            {draftError && <p role="alert" className="mt-2 text-[13px] text-red-700 dark:text-red-300">{draftError}</p>}
           </Field>
 
           {/* Skills tag input */}
@@ -259,7 +301,7 @@ export default function NewJobPage() {
           </Field>
 
           {/* Category tag input */}
-          <Field label="Category" error={errors.category} required hint="Press Enter or comma to add">
+          <Field label="Category" error={errors.category} hint="Optional; we pick one from the title and skills if you leave it blank">
             <TagInput
               tags={categories}
               input={categoryInput}
@@ -274,12 +316,12 @@ export default function NewJobPage() {
 
           {/* Location + City */}
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Location" error={errors.location} required>
+            <Field label="Area or office" error={errors.location} hint="Optional">
               <input
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                placeholder="e.g. Pakistan"
+                placeholder="e.g. Gulberg, or Remote"
                 className={inputCls(!!errors.location)}
               />
             </Field>

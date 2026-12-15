@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { markLeadConverted } from "@/lib/outreach/leads";
 import { rateLimit } from "@/lib/rateLimit";
+import { emailVerifyToken } from "@/lib/authTokens";
+import { sendEmail } from "@/lib/email";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { Role } from "@prisma/client";
-import crypto from "crypto";
 import {
   notifyAdmins,
   adminEmailShell,
@@ -113,9 +114,6 @@ export async function POST(req: NextRequest) {
 
   const passwordHash = await bcrypt.hash(password, 12);
 
-  // Generate email verification token
-  const verificationToken = crypto.randomBytes(32).toString("hex");
-
   const user = await prisma.user.create({
     data: {
       email,
@@ -175,9 +173,19 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  // Log verification link to console (no email service configured yet)
-  const verificationUrl = `${process.env.NEXTAUTH_URL ?? "http://localhost:3000"}/api/auth/verify-email?token=${verificationToken}&userId=${user.id}`;
-  console.log(`[EMAIL VERIFICATION] Send to ${email}: ${verificationUrl}`);
+  const base = process.env.NEXTAUTH_URL ?? "https://www.paktechjobs.com";
+  const verificationUrl = `${base}/api/auth/verify-email?token=${emailVerifyToken(user.id)}&userId=${user.id}`;
+  const firstName = escapeHtml(name.split(" ")[0] ?? "");
+  await sendEmail({
+    to: email,
+    subject: "Confirm your email for PakTechJobs",
+    html: `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.6;color:#15181c;max-width:520px">
+      <p>Hi ${firstName},</p>
+      <p>Thanks for joining PakTechJobs. Confirm this is your email address so employers can reach you:</p>
+      <p><a href="${verificationUrl}" style="display:inline-block;background:#0e4d36;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Confirm email</a></p>
+      <p style="color:#5c6672;font-size:13px">If you didn't create this account, ignore this email.</p>
+    </div>`,
+  }).catch((e) => console.error("[register] verification email failed:", e));
 
   return NextResponse.json(
     {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { io, Socket } from "socket.io-client";
 import Link from "next/link";
 import LiveJobCard, { JobList, LiveJob } from "@/components/LiveJobCard";
 
@@ -76,7 +75,6 @@ export default function JobsPage() {
   const [jobs, setJobs] = useState<LiveJob[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const socketRef = useRef<Socket | null>(null);
 
   // Deep links from the home search and city/skill indexes: /jobs?q=React&city=Lahore
   useEffect(() => {
@@ -130,26 +128,6 @@ export default function JobsPage() {
   useEffect(() => {
     fetchJobs(debouncedFilters);
   }, [debouncedFilters, fetchJobs]);
-
-  // Socket.io: listen for jobs:count_updated
-  useEffect(() => {
-    const socket = io(window.location.origin, {
-      path: "/api/socketio",
-      reconnectionAttempts: 3,
-      reconnectionDelay: 3000,
-    });
-    socketRef.current = socket;
-
-    socket.on("jobs:count_updated", () => {
-      // Re-fetch to get the latest listings
-      fetchJobs(debouncedFilters);
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   function setFilter<K extends keyof Filters>(key: K, value: Filters[K]) {
     setFilters((prev) => ({ ...prev, [key]: value }));

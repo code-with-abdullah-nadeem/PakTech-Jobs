@@ -21,6 +21,8 @@ export default function ProfileEditPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  // Set by the sign-up page: /dashboard/profile?welcome=1
+  const [welcome] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("welcome"));
 
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
@@ -83,8 +85,17 @@ export default function ProfileEditPage() {
   );
 
   return (
-    <div className="min-h-screen bg-background pt-24 pb-20 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background pt-10 pb-20 px-4 sm:px-6 lg:px-8">
       <div className="max-w-2xl mx-auto">
+        {welcome && (
+          <div role="status" className="mb-6 rounded-lg bg-primary-light px-4 py-3 text-[15px] text-foreground">
+            <p className="font-semibold">Welcome to PakTechJobs.</p>
+            <p className="mt-1 text-muted">
+              Add your skills and the roles you want. We use them to email you matching jobs every week, and they fill in your
+              applications for you. Or skip this and <Link href="/jobs" className="font-medium text-primary hover:underline">browse jobs</Link>.
+            </p>
+          </div>
+        )}
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-foreground">Edit Profile</h1>

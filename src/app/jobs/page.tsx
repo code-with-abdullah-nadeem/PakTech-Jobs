@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { io, Socket } from "socket.io-client";
 import Link from "next/link";
-import LiveJobCard, { LiveJob } from "@/components/LiveJobCard";
+import LiveJobCard, { JobList, LiveJob } from "@/components/LiveJobCard";
 
 const JOB_TYPES = [
   { value: "", label: "Any" },
@@ -22,6 +22,12 @@ const EXPERIENCE_LEVELS = [
   { value: "LEAD", label: "Lead" },
 ];
 
+const SOURCES = [
+  { value: "", label: "All listings" },
+  { value: "direct", label: "Posted on PakTechJobs" },
+  { value: "imported", label: "From company boards" },
+];
+
 const RESPONSE_RATES = [
   { value: "", label: "Any" },
   { value: "70", label: "70%+" },
@@ -37,6 +43,7 @@ interface Filters {
   salaryMin: string;
   salaryMax: string;
   responseRate: string;
+  source: string;
 }
 
 const DEFAULT_FILTERS: Filters = {
@@ -47,6 +54,7 @@ const DEFAULT_FILTERS: Filters = {
   salaryMin: "",
   salaryMax: "",
   responseRate: "",
+  source: "",
 };
 
 function buildQuery(filters: Filters): string {
@@ -58,6 +66,7 @@ function buildQuery(filters: Filters): string {
   if (filters.salaryMin) params.set("salaryMin", filters.salaryMin);
   if (filters.salaryMax) params.set("salaryMax", filters.salaryMax);
   if (filters.responseRate) params.set("responseRate", filters.responseRate);
+  if (filters.source) params.set("source", filters.source);
   return params.toString();
 }
 
@@ -66,9 +75,29 @@ export default function JobsPage() {
   const [debouncedFilters, setDebouncedFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [jobs, setJobs] = useState<LiveJob[]>([]);
   const [loading, setLoading] = useState(true);
-  const [liveCount, setLiveCount] = useState<number | null>(null);
 
   const socketRef = useRef<Socket | null>(null);
+
+  // Deep links from the home search and city/skill indexes: /jobs?q=React&city=Lahore
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const fromUrl: Partial<Filters> = {};
+    for (const key of Object.keys(DEFAULT_FILTERS) as (keyof Filters)[]) {
+      const v = p.get(key);
+      if (v) fromUrl[key] = v;
+    }
+    if (Object.keys(fromUrl).length > 0) {
+      const next = { ...DEFAULT_FILTERS, ...fromUrl };
+      setFilters(next);
+      setDebouncedFilters(next);
+    }
+  }, []);
+
+  // Keep the URL shareable as filters change.
+  useEffect(() => {
+    const qs = buildQuery(debouncedFilters);
+    window.history.replaceState(null, "", `/jobs${qs ? `?${qs}` : ""}`);
+  }, [debouncedFilters]);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Debounce filter changes by 300ms
@@ -91,7 +120,6 @@ export default function JobsPage() {
       if (!res.ok) throw new Error("Failed to fetch");
       const data: LiveJob[] = await res.json();
       setJobs(data);
-      setLiveCount(data.length);
     } catch {
       // keep previous results on error
     } finally {
@@ -112,8 +140,7 @@ export default function JobsPage() {
     });
     socketRef.current = socket;
 
-    socket.on("jobs:count_updated", ({ activeCount }: { activeCount: number }) => {
-      setLiveCount(activeCount);
+    socket.on("jobs:count_updated", () => {
       // Re-fetch to get the latest listings
       fetchJobs(debouncedFilters);
     });
@@ -132,213 +159,121 @@ export default function JobsPage() {
     setFilters(DEFAULT_FILTERS);
   }
 
-  const displayCount = liveCount ?? jobs.length;
+  const displayCount = jobs.length;
+
+  const activeCount = Object.values(filters).filter(Boolean).length;
 
   return (
-    <div className="min-h-screen bg-background pt-24 pb-20 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
-
-        {/* Hero — a search header, not a landing banner. Blue field on the warm
-            page ground; the job list is what people came for. */}
-        <div className="mb-8 rounded-lg bg-[#0a3d6e] px-6 py-10 text-white md:px-12 md:py-12">
-          <div className="mx-auto max-w-2xl text-center">
-            <h1 className="text-[28px] font-bold leading-9 tracking-[-0.02em] md:text-[32px] md:leading-10">
-              Tech Jobs in Pakistan 2026
-            </h1>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-5 text-white/70">
-              Software engineering, AI, DevOps, React and Node.js roles in Lahore,
-              Karachi, Islamabad and Remote — every listing shows the recruiter&apos;s
-              response rate.
-            </p>
-            <div className="relative mt-6">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/50">
-                🔍
-              </span>
-              <input
-                type="text"
-                placeholder="Search by title, skill, or keyword…"
-                value={filters.q}
-                onChange={(e) => setFilter("q", e.target.value)}
-                className="w-full rounded-full border border-white/25 bg-white/10 py-3 pl-11 pr-4 text-sm text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/60"
-              />
-            </div>
-          </div>
+    <div className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6">
+      <header className="mb-6">
+        <h1 className="text-[28px] font-semibold tracking-[-0.02em] sm:text-[34px]">Tech jobs in Pakistan</h1>
+        <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_220px]">
+          <label className="sr-only" htmlFor="q">Search</label>
+          <input
+            id="q"
+            type="search"
+            placeholder="Role, skill or company"
+            value={filters.q}
+            onChange={(e) => setFilter("q", e.target.value)}
+            className="field h-12 text-[16px]"
+          />
+          <label className="sr-only" htmlFor="city">City</label>
+          <input
+            id="city"
+            type="text"
+            placeholder="City, e.g. Lahore"
+            value={filters.city}
+            onChange={(e) => setFilter("city", e.target.value)}
+            className="field h-12 text-[16px]"
+          />
         </div>
+      </header>
 
-        <div className="flex flex-col lg:flex-row gap-6">
-
-          {/* Filter Sidebar */}
-          <aside className="w-full lg:w-[264px] flex-shrink-0">
-            <div className="sticky top-20 bg-card border border-border rounded-lg p-5 space-y-5">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-sm uppercase tracking-wide text-muted">Filters</h2>
-                <button
-                  onClick={clearFilters}
-                  className="text-xs text-primary hover:underline"
-                >
-                  Clear all
-                </button>
-              </div>
-
-              {/* City */}
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1.5">City</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Lahore"
-                  value={filters.city}
-                  onChange={(e) => setFilter("city", e.target.value)}
-                  className="w-full px-3 py-2 rounded-md border border-border bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                />
-              </div>
-
-              {/* Job Type */}
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1.5">Job Type</label>
-                <select
-                  value={filters.jobType}
-                  onChange={(e) => setFilter("jobType", e.target.value)}
-                  className="w-full px-3 py-2 rounded-md border border-border bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                >
-                  {JOB_TYPES.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Experience Level */}
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1.5">Experience Level</label>
-                <select
-                  value={filters.experienceLevel}
-                  onChange={(e) => setFilter("experienceLevel", e.target.value)}
-                  className="w-full px-3 py-2 rounded-md border border-border bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                >
-                  {EXPERIENCE_LEVELS.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Salary Range */}
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1.5">Salary Range (USD/yr)</label>
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    placeholder="Min"
-                    value={filters.salaryMin}
-                    onChange={(e) => setFilter("salaryMin", e.target.value)}
-                    className="w-full px-3 py-2 rounded-md border border-border bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                    min={0}
-                  />
-                  <input
-                    type="number"
-                    placeholder="Max"
-                    value={filters.salaryMax}
-                    onChange={(e) => setFilter("salaryMax", e.target.value)}
-                    className="w-full px-3 py-2 rounded-md border border-border bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                    min={0}
-                  />
-                </div>
-              </div>
-
-              {/* Min Response Rate */}
-              <div>
-                <label className="block text-xs font-medium text-muted mb-1.5">Min Response Rate</label>
-                <select
-                  value={filters.responseRate}
-                  onChange={(e) => setFilter("responseRate", e.target.value)}
-                  className="w-full px-3 py-2 rounded-md border border-border bg-surface text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                >
-                  {RESPONSE_RATES.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </aside>
-
-          {/* Job Listings */}
-          <main className="flex-1 min-w-0">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold tracking-[-0.01em]">
-                {loading ? "Loading…" : `${displayCount} job${displayCount !== 1 ? "s" : ""} found`}
-              </h2>
-              {liveCount !== null && (
-                <span className="flex items-center gap-1.5 text-xs font-semibold text-success">
-                  <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                  Live
-                </span>
-              )}
-            </div>
-
-            {loading ? (
-              <div className="space-y-3">
-                {[...Array(4)].map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-52 rounded-lg bg-card animate-pulse border border-border"
-                  />
-                ))}
-              </div>
-            ) : jobs.length === 0 ? (
-              <div className="rounded-lg border border-border bg-card py-16 text-center">
-                <p className="mb-3 text-3xl">🔍</p>
-                <p className="font-semibold text-foreground">No jobs match your filters</p>
-                <p className="mt-1 text-sm text-muted">Try widening the salary range or clearing a filter.</p>
-                <button
-                  onClick={clearFilters}
-                  className="mt-4 rounded-full border border-primary px-4 py-1.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-light"
-                >
-                  Clear filters
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {jobs.map((job) => (
-                  <LiveJobCard key={job.id} job={job} />
-                ))}
-              </div>
+      <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <aside aria-label="Filters" className="lg:sticky lg:top-24 lg:self-start">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[14px] font-semibold text-muted">Filters</h2>
+            {activeCount > 0 && (
+              <button onClick={clearFilters} className="text-[13px] font-medium text-primary hover:underline">
+                Clear {activeCount}
+              </button>
             )}
-          </main>
-
-          {/* Insight rail — surfaces data the platform already collects rather
-              than sitting empty. Hidden below 1280px to keep the list readable. */}
-          <aside className="hidden xl:block w-[240px] flex-shrink-0">
-            <div className="sticky top-20 space-y-3">
-              <div className="rounded-lg border border-border bg-card p-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
-                  Why response rates?
-                </h3>
-                <p className="mt-2 text-xs leading-5 text-muted">
-                  Every employer here is scored on how often and how quickly they
-                  reply to applicants. Filter by it to avoid listings that go
-                  nowhere.
-                </p>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-1">
+            <Select label="Job type" value={filters.jobType} onChange={(v) => setFilter("jobType", v)} options={JOB_TYPES} />
+            <Select label="Experience" value={filters.experienceLevel} onChange={(v) => setFilter("experienceLevel", v)} options={EXPERIENCE_LEVELS} />
+            <Select label="Listings" value={filters.source} onChange={(v) => setFilter("source", v)} options={SOURCES} />
+            <Select label="Employer reply rate" value={filters.responseRate} onChange={(v) => setFilter("responseRate", v)} options={RESPONSE_RATES} />
+            <fieldset className="col-span-2 lg:col-span-1">
+              <legend className="mb-1 text-[13px] font-medium text-muted">Monthly salary (PKR)</legend>
+              <div className="flex gap-2">
+                <input type="number" inputMode="numeric" aria-label="Minimum monthly salary" placeholder="Min" min={0}
+                  value={filters.salaryMin} onChange={(e) => setFilter("salaryMin", e.target.value)} className="field tabular h-10" />
+                <input type="number" inputMode="numeric" aria-label="Maximum monthly salary" placeholder="Max" min={0}
+                  value={filters.salaryMax} onChange={(e) => setFilter("salaryMax", e.target.value)} className="field tabular h-10" />
               </div>
+              <p className="mt-1.5 text-[12px] leading-snug text-muted">Hides listings that don&apos;t state a salary.</p>
+            </fieldset>
+          </div>
 
-              <div className="rounded-lg border border-border bg-card p-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
-                  Explore
-                </h3>
-                <div className="mt-2 flex flex-col gap-1.5">
-                  <Link href="/market/salaries" className="text-xs font-medium text-primary hover:underline">
-                    Salary benchmarks →
-                  </Link>
-                  <Link href="/market/demand" className="text-xs font-medium text-primary hover:underline">
-                    In-demand skills →
-                  </Link>
-                  <Link href="/dashboard/job-alerts" className="text-xs font-medium text-primary hover:underline">
-                    Create a job alert →
-                  </Link>
+          <div className="mt-8 hidden space-y-1.5 text-[14px] lg:block">
+            <Link href="/dashboard/job-alerts" className="block font-medium text-primary hover:underline">Email me new matches</Link>
+            <Link href="/market/salaries" className="block text-muted hover:text-foreground">Salary benchmarks</Link>
+            <Link href="/market/demand" className="block text-muted hover:text-foreground">In-demand skills</Link>
+          </div>
+        </aside>
+
+        <main className="min-w-0">
+          <div className="mb-3 flex items-baseline justify-between" aria-live="polite">
+            <h2 className="tabular text-[15px] text-muted">
+              {loading ? "Searching…" : (
+                <><span className="font-semibold text-foreground">{displayCount.toLocaleString("en-PK")}</span> {displayCount === 1 ? "job" : "jobs"}</>
+              )}
+            </h2>
+          </div>
+
+          {loading ? (
+            <JobList label="Loading">
+              {[...Array(6)].map((_, i) => (
+                <div key={i} className="flex gap-4 px-5 py-4">
+                  <div className="h-11 w-11 animate-pulse rounded-lg bg-surface" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 w-1/2 animate-pulse rounded bg-surface" />
+                    <div className="h-3 w-1/3 animate-pulse rounded bg-surface" />
+                  </div>
                 </div>
+              ))}
+            </JobList>
+          ) : jobs.length === 0 ? (
+            <div className="panel p-8">
+              <p className="font-semibold">No jobs match these filters.</p>
+              <p className="mt-1 text-[15px] text-muted">Remove a filter, or create an alert and we&apos;ll email you when one is posted.</p>
+              <div className="mt-4 flex gap-2">
+                <button onClick={clearFilters} className="btn btn-quiet">Clear filters</button>
+                <Link href="/dashboard/job-alerts" className="btn btn-primary">Create alert</Link>
               </div>
             </div>
-          </aside>
-
-        </div>
+          ) : (
+            <JobList label="Search results">
+              {jobs.map((job) => <LiveJobCard key={job.id} job={job} />)}
+            </JobList>
+          )}
+        </main>
       </div>
+    </div>
+  );
+}
+
+function Select({ label, value, onChange, options }: {
+  label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[];
+}) {
+  const id = `f-${label.toLowerCase().replace(/\W+/g, "-")}`;
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-[13px] font-medium text-muted">{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="field h-10">
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
     </div>
   );
 }

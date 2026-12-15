@@ -301,7 +301,7 @@ export default function ResumeStrengthChecker() {
           <button
             onClick={handleAIAnalysis}
             disabled={resumeText.trim().length < 50 || aiLoading}
-            className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 text-white font-semibold rounded-xl transition-all duration-200 shadow-lg shadow-primary/25 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 text-foreground font-semibold rounded-xl transition-all duration-200 shadow-lg shadow-primary/25 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {aiLoading ? (
               <>
@@ -343,7 +343,7 @@ export default function ResumeStrengthChecker() {
                 onClick={() => setActiveTab("ai")}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                   activeTab === "ai"
-                    ? "bg-gradient-to-r from-emerald-500 to-cyan-500 text-white"
+                    ? "bg-gradient-to-r from-emerald-500 to-cyan-500 text-foreground"
                     : "bg-card dark:bg-card-dark text-muted border border-border dark:border-border-dark hover:text-foreground"
                 }`}
               >
@@ -365,7 +365,7 @@ export default function ResumeStrengthChecker() {
                 <div className="text-sm text-muted mt-1">
                   {quickChecks.filter((c) => c.passed).length} of {quickChecks.length} checks passed
                 </div>
-                <div className="w-full max-w-md mx-auto h-3 rounded-full bg-gray-100 dark:bg-gray-800 mt-3 overflow-hidden">
+                <div className="w-full max-w-md mx-auto h-3 rounded-full bg-surface mt-3 overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-700 ${
                       quickScore >= 80

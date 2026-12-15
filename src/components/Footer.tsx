@@ -1,130 +1,80 @@
 import Link from "next/link";
+import { Logo } from "./Logo";
 
-const browseJobsLinks = [
-  { href: "/remote-jobs", label: "Remote Jobs" },
-  { href: "/jobs-in-lahore", label: "Lahore Jobs" },
-  { href: "/jobs-in-karachi", label: "Karachi Jobs" },
-  { href: "/internships-pakistan", label: "Internships" },
-  { href: "/fresh-graduate-it-jobs", label: "Fresh Graduate Jobs" },
-];
-
-const bySkillLinks = [
-  { href: "/react-jobs-pakistan", label: "React Jobs" },
-  { href: "/nodejs-jobs-pakistan", label: "Node.js Jobs" },
-  { href: "/mern-jobs-pakistan", label: "MERN Jobs" },
-  { href: "/ai-jobs-pakistan", label: "AI Jobs" },
-  { href: "/devops-jobs-pakistan", label: "DevOps Jobs" },
-];
-
-const companyLinks = [
-  { href: "/about", label: "About" },
-  { href: "/contact", label: "Contact" },
-  { href: "#", label: "Advertise" },
-];
-
-const resourceLinks = [
-  { href: "/salaries", label: "Salary Calculators & Guides" },
-  { href: "/tools", label: "Developer Tools" },
-  { href: "/resources", label: "Career Advice" },
-  { href: "/courses", label: "Top Courses" },
+const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
+  {
+    title: "Find work",
+    links: [
+      { href: "/jobs", label: "All jobs" },
+      { href: "/remote-jobs", label: "Remote" },
+      { href: "/jobs-in-lahore", label: "Lahore" },
+      { href: "/jobs-in-karachi", label: "Karachi" },
+      { href: "/jobs-in-islamabad", label: "Islamabad" },
+      { href: "/internships-pakistan", label: "Internships" },
+      { href: "/fresh-graduate-it-jobs", label: "Fresh graduates" },
+    ],
+  },
+  {
+    title: "By skill",
+    links: [
+      { href: "/react-jobs-pakistan", label: "React" },
+      { href: "/nodejs-jobs-pakistan", label: "Node.js" },
+      { href: "/mern-jobs-pakistan", label: "MERN" },
+      { href: "/ai-jobs-pakistan", label: "AI and ML" },
+      { href: "/devops-jobs-pakistan", label: "DevOps" },
+      { href: "/backend-jobs", label: "Backend" },
+      { href: "/frontend-jobs", label: "Frontend" },
+    ],
+  },
+  {
+    title: "Career",
+    links: [
+      { href: "/salaries", label: "Salary guides" },
+      { href: "/tools", label: "Calculators" },
+      { href: "/resources", label: "Career advice" },
+      { href: "/courses", label: "Courses" },
+    ],
+  },
+  {
+    title: "Employers",
+    links: [
+      { href: "/register?role=recruiter", label: "Post a job" },
+      { href: "/pricing", label: "Pricing" },
+      { href: "/about", label: "About" },
+      { href: "/contact", label: "Contact" },
+    ],
+  },
 ];
 
 export default function Footer() {
   return (
-    <footer className="bg-surface-dark text-gray-300 border-t border-border-dark">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          {/* Brand */}
-          <div className="md:col-span-1">
-            <Link href="/" className="flex items-center gap-2 mb-4">
-              <span className="text-2xl">⚡</span>
-              <span className="font-bold text-lg text-white">PakTechJobs</span>
-            </Link>
-            <p className="text-sm text-gray-400 leading-relaxed mb-6">
-              Free salary guides, career tools, and resources for tech professionals in Pakistan.
+    <footer className="mt-10 border-t border-border bg-card">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <div className="grid gap-10 md:grid-cols-[1.3fr_repeat(4,1fr)]">
+          <div>
+            <Link href="/" aria-label="PakTechJobs home"><Logo size="md" /></Link>
+            <p className="mt-3 max-w-[240px] text-[14px] leading-relaxed text-muted">
+              The job board for Pakistan&apos;s software, data and design people.
             </p>
-            
-            <h3 className="font-semibold text-white mb-3 text-sm uppercase tracking-wider">
-              Tools & Resources
-            </h3>
-            <ul className="space-y-2">
-              {resourceLinks.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="text-sm text-gray-400 hover:text-primary transition-colors">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
           </div>
-
-          {/* Browse Jobs */}
-          <div>
-            <h3 className="font-semibold text-white mb-4 text-sm uppercase tracking-wider">
-              Browse Jobs
-            </h3>
-            <ul className="space-y-2">
-              {browseJobsLinks.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="text-sm text-gray-400 hover:text-primary transition-colors">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* By Skill */}
-          <div>
-            <h3 className="font-semibold text-white mb-4 text-sm uppercase tracking-wider">
-              By Skill
-            </h3>
-            <ul className="space-y-2">
-              {bySkillLinks.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="text-sm text-gray-400 hover:text-primary transition-colors">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Company */}
-          <div>
-            <h3 className="font-semibold text-white mb-4 text-sm uppercase tracking-wider">
-              Company
-            </h3>
-            <ul className="space-y-2">
-              {companyLinks.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="text-sm text-gray-400 hover:text-primary transition-colors">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {COLUMNS.map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <h2 className="text-[14px] font-semibold">{col.title}</h2>
+              <ul className="mt-3 space-y-2">
+                {col.links.map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href} className="text-[14px] text-muted hover:text-foreground">{l.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
-
-        {/* Bottom */}
-        <div className="mt-10 pt-6 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-gray-500">
-            © {new Date().getFullYear()} PakTechJobs. All rights reserved.
-          </p>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/privacy"
-              className="text-xs text-gray-500 hover:text-gray-400 transition-colors"
-            >
-              Privacy Policy
-            </Link>
-            <Link
-              href="/terms"
-              className="text-xs text-gray-500 hover:text-gray-400 transition-colors"
-            >
-              Terms of Service
-            </Link>
+        <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} PakTechJobs. Some listings are sourced from public company job boards and credited on each page.</p>
+          <div className="flex gap-5">
+            <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link href="/terms" className="hover:text-foreground">Terms</Link>
           </div>
         </div>
       </div>

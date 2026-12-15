@@ -146,20 +146,20 @@ export default function EditJobPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-950">
+      <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 py-10 px-4">
+    <div className="min-h-screen bg-background py-10 px-4">
       <div className="max-w-2xl mx-auto">
-        <h1 className="text-2xl font-bold text-white mb-1">Edit Job Post</h1>
-        <p className="text-sm text-gray-400 mb-8">Update your listing details below.</p>
+        <h1 className="text-2xl font-bold text-foreground mb-1">Edit Job Post</h1>
+        <p className="text-sm text-muted mb-8">Update your listing details below.</p>
 
         {errors.general && (
-          <div className="mb-6 rounded-lg bg-red-950/40 border border-red-500/30 px-4 py-3 text-sm text-red-400">
+          <div className="mb-6 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-500/30 px-4 py-3 text-sm text-red-700 dark:text-red-300">
             {errors.general}
           </div>
         )}
@@ -222,11 +222,11 @@ export default function EditJobPage() {
 
           {/* Required application fields */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               Required Application Fields
-              <span className="ml-1 text-xs text-gray-500 font-normal">(what applicants must fill in)</span>
+              <span className="ml-1 text-xs text-muted font-normal">(what applicants must fill in)</span>
             </label>
-            <div className="rounded-lg border border-white/10 bg-gray-800 p-3 space-y-2">
+            <div className="rounded-lg border border-border bg-surface p-3 space-y-2">
               {[
                 { key: "name", label: "Full Name", locked: true },
                 { key: "email", label: "Email Address", locked: true },
@@ -248,8 +248,8 @@ export default function EditJobPage() {
                     }}
                     className="accent-emerald-500 h-4 w-4"
                   />
-                  <span className="text-gray-300">{field.label}</span>
-                  {field.locked && <span className="text-xs text-gray-500">(always required)</span>}
+                  <span className="text-foreground">{field.label}</span>
+                  {field.locked && <span className="text-xs text-muted">(always required)</span>}
                 </label>
               ))}
             </div>
@@ -261,7 +261,7 @@ export default function EditJobPage() {
               {submitting ? "Saving…" : "Save Changes"}
             </button>
             <button type="button" onClick={() => router.back()}
-              className="px-6 py-2.5 rounded-lg border border-white/10 text-gray-300 text-sm font-medium hover:bg-white/5 transition-colors">
+              className="px-6 py-2.5 rounded-lg border border-border text-foreground text-sm font-medium hover:bg-surface transition-colors">
               Cancel
             </button>
           </div>
@@ -273,9 +273,9 @@ export default function EditJobPage() {
 
 function inputCls(hasError: boolean) {
   return [
-    "w-full rounded-lg border px-3 py-2 text-sm text-white bg-gray-800",
+    "w-full rounded-lg border px-3 py-2 text-sm text-foreground bg-surface",
     "focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent",
-    hasError ? "border-red-500/60" : "border-white/10",
+    hasError ? "border-red-500/60" : "border-border",
   ].join(" ");
 }
 
@@ -284,12 +284,12 @@ function Field({ label, error, required, hint, children }: {
 }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-300 mb-1">
-        {label}{required && <span className="text-red-400 ml-0.5">*</span>}
-        {hint && <span className="ml-1 text-xs text-gray-500 font-normal">({hint})</span>}
+      <label className="block text-sm font-medium text-foreground mb-1">
+        {label}{required && <span className="text-red-700 dark:text-red-300 ml-0.5">*</span>}
+        {hint && <span className="ml-1 text-xs text-muted font-normal">({hint})</span>}
       </label>
       {children}
-      {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
+      {error && <p className="mt-1 text-xs text-red-700 dark:text-red-300">{error}</p>}
     </div>
   );
 }
@@ -302,11 +302,11 @@ interface TagInputProps {
 
 function TagInput({ tags, input, onInputChange, onKeyDown, onBlur, onRemove, hasError, placeholder }: TagInputProps) {
   return (
-    <div className={["flex flex-wrap gap-1.5 rounded-lg border px-3 py-2 bg-gray-800 min-h-[42px]",
+    <div className={["flex flex-wrap gap-1.5 rounded-lg border px-3 py-2 bg-surface min-h-[42px]",
       "focus-within:ring-2 focus-within:ring-emerald-500 focus-within:border-transparent",
-      hasError ? "border-red-500/60" : "border-white/10"].join(" ")}>
+      hasError ? "border-red-500/60" : "border-border"].join(" ")}>
       {tags.map((tag) => (
-        <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-900/40 text-emerald-400 text-xs font-medium">
+        <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-primary text-xs font-medium">
           {tag}
           <button type="button" onClick={() => onRemove(tag)} className="hover:text-emerald-300 leading-none">×</button>
         </span>
@@ -314,7 +314,7 @@ function TagInput({ tags, input, onInputChange, onKeyDown, onBlur, onRemove, has
       <input type="text" value={input} onChange={(e) => onInputChange(e.target.value)}
         onKeyDown={onKeyDown} onBlur={onBlur}
         placeholder={tags.length === 0 ? placeholder : ""}
-        className="flex-1 min-w-[120px] text-sm text-white bg-transparent outline-none placeholder-gray-500" />
+        className="flex-1 min-w-[120px] text-sm text-foreground bg-transparent outline-none placeholder:text-muted" />
     </div>
   );
 }

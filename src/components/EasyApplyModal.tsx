@@ -25,17 +25,17 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 function inp(hasError: boolean) {
-  return `w-full rounded-lg border px-3 py-2 text-sm text-white bg-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent ${hasError ? "border-red-500/60" : "border-white/10"}`;
+  return `w-full rounded-lg border px-3 py-2 text-sm text-foreground bg-surface focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent ${hasError ? "border-red-500/60" : "border-border"}`;
 }
 
 function Field({ label, error, required, children }: { label: string; error?: string; required?: boolean; children: React.ReactNode }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-300 mb-1">
-        {label}{required && <span className="text-red-400 ml-0.5">*</span>}
+      <label className="block text-sm font-medium text-foreground mb-1">
+        {label}{required && <span className="text-red-700 dark:text-red-300 ml-0.5">*</span>}
       </label>
       {children}
-      {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
+      {error && <p className="mt-1 text-xs text-red-700 dark:text-red-300">{error}</p>}
     </div>
   );
 }
@@ -164,18 +164,18 @@ export default function EasyApplyModal({ job, onClose, onSuccess }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-gray-900 shadow-2xl flex flex-col max-h-[90vh]">
+      <div className="w-full max-w-lg rounded-2xl border border-border bg-card shadow-2xl flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <div>
-            <h2 className="text-lg font-semibold text-white">Apply for this role</h2>
-            <p className="text-xs text-gray-400 mt-0.5">{job.title}</p>
+            <h2 className="text-lg font-semibold text-foreground">Apply for this role</h2>
+            <p className="text-xs text-muted mt-0.5">{job.title}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="text-gray-500 hover:text-white transition-colors text-2xl leading-none disabled:opacity-50"
+            className="text-muted hover:text-foreground transition-colors text-2xl leading-none disabled:opacity-50"
           >
             ×
           </button>
@@ -184,7 +184,7 @@ export default function EasyApplyModal({ job, onClose, onSuccess }: Props) {
         {/* Body */}
         <form onSubmit={handleSubmit} className="overflow-y-auto flex-1 px-6 py-5 space-y-4">
           {errors.general && (
-            <div className="rounded-lg bg-red-950/40 border border-red-500/30 px-4 py-3 text-sm text-red-400">
+            <div className="rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-500/30 px-4 py-3 text-sm text-red-700 dark:text-red-300">
               {errors.general}
             </div>
           )}
@@ -257,12 +257,12 @@ export default function EasyApplyModal({ job, onClose, onSuccess }: Props) {
                 onClick={() => fileRef.current?.click()}
                 className={`flex items-center gap-3 rounded-lg border px-4 py-3 cursor-pointer transition-colors ${
                   cvFile
-                    ? "border-emerald-500/60 bg-emerald-950/20"
-                    : "border-white/10 bg-gray-800 hover:border-white/20"
+                    ? "border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/40"
+                    : "border-border bg-surface hover:border-border"
                 }`}
               >
                 <span className="text-lg">{cvFile ? "📄" : "📎"}</span>
-                <span className="text-sm text-gray-300 truncate flex-1">
+                <span className="text-sm text-foreground truncate flex-1">
                   {cvFile ? cvFile.name : "Click to upload PDF, DOC, or DOCX (max 5MB)"}
                 </span>
                 {cvFile && (
@@ -273,7 +273,7 @@ export default function EasyApplyModal({ job, onClose, onSuccess }: Props) {
                       setCvFile(null);
                       if (fileRef.current) fileRef.current.value = "";
                     }}
-                    className="text-gray-500 hover:text-red-400 text-xs shrink-0"
+                    className="text-muted hover:text-red-700 dark:text-red-300 text-xs shrink-0"
                   >
                     Remove
                   </button>
@@ -291,12 +291,12 @@ export default function EasyApplyModal({ job, onClose, onSuccess }: Props) {
         </form>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-white/10 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-4 border-t border-border flex items-center justify-between gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="rounded-lg border border-white/10 px-4 py-2 text-sm text-gray-300 hover:bg-white/5 disabled:opacity-50 transition-colors"
+            className="rounded-lg border border-border px-4 py-2 text-sm text-foreground hover:bg-surface disabled:opacity-50 transition-colors"
           >
             Cancel
           </button>

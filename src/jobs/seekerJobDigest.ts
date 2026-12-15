@@ -83,9 +83,19 @@ export async function runSeekerJobDigest(
       experienceLevel: true,
       salaryMin: true,
       salaryMax: true,
+      isFeatured: true,
+      featuredUntil: true,
+      source: true,
+      companyName: true,
       recruiter: { select: { name: true, companyName: true } },
     },
   });
+
+  // Paid promotions lead every digest, which is what employers pay for; then
+  // listings posted here directly; imported listings fill the rest.
+  const rank = (j: (typeof newJobs)[number]) =>
+    j.isFeatured && (!j.featuredUntil || j.featuredUntil > now) ? 0 : j.source ? 2 : 1;
+  newJobs.sort((a, b) => rank(a) - rank(b));
 
   const result: SeekerDigestResult = {
     scanned: 0,
@@ -108,7 +118,7 @@ export async function runSeekerJobDigest(
     experienceLevel: job.experienceLevel,
     salaryMin: job.salaryMin,
     salaryMax: job.salaryMax,
-    companyLabel: job.recruiter.companyName || job.recruiter.name,
+    companyLabel: job.companyName || job.recruiter.companyName || job.recruiter.name,
   }));
 
   const dedupeSince = new Date(

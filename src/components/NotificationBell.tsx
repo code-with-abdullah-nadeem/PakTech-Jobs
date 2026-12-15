@@ -102,19 +102,19 @@ export default function NotificationBell() {
         <div className="
           fixed inset-x-3 top-[68px] z-50
           sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80
-          rounded-xl border border-white/10 shadow-2xl bg-gray-900
+          rounded-xl border border-border shadow-2xl bg-card
           animate-fade-in overflow-hidden
         ">
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
-            <span className="text-sm font-semibold text-white">Notifications</span>
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+            <span className="text-sm font-semibold text-foreground">Notifications</span>
             <div className="flex items-center gap-3">
               {unreadCount > 0 && (
-                <button onClick={markAllRead} className="text-xs text-emerald-400 hover:text-emerald-300 transition-colors">
+                <button onClick={markAllRead} className="text-xs text-primary hover:text-emerald-300 transition-colors">
                   Mark all read
                 </button>
               )}
-              <button onClick={() => setOpen(false)} className="text-gray-500 hover:text-gray-300 transition-colors sm:hidden">
+              <button onClick={() => setOpen(false)} className="text-muted hover:text-foreground transition-colors sm:hidden">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -127,13 +127,13 @@ export default function NotificationBell() {
             {notifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center px-4">
                 <span className="text-3xl mb-2">🔔</span>
-                <p className="text-sm text-gray-400">No notifications yet</p>
+                <p className="text-sm text-muted">No notifications yet</p>
               </div>
             ) : (
               notifications.slice(0, 15).map((n) => (
                 <div
                   key={n.id}
-                  className={`px-4 py-3.5 border-b border-white/5 last:border-0 flex gap-3 items-start transition-colors ${
+                  className={`px-4 py-3.5 border-b border-border last:border-0 flex gap-3 items-start transition-colors ${
                     !n.read ? "bg-emerald-500/5" : "hover:bg-white/3"
                   }`}
                 >
@@ -145,14 +145,14 @@ export default function NotificationBell() {
                     }
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-white leading-snug">{n.title}</p>
-                    <p className="text-xs text-gray-400 mt-0.5 leading-relaxed line-clamp-2">{n.body}</p>
-                    <p className="text-xs text-gray-600 mt-1">{timeAgo(n.createdAt)}</p>
+                    <p className="text-sm font-medium text-foreground leading-snug">{n.title}</p>
+                    <p className="text-xs text-muted mt-0.5 leading-relaxed line-clamp-2">{n.body}</p>
+                    <p className="text-xs text-muted mt-1">{timeAgo(n.createdAt)}</p>
                   </div>
                   {!n.read && (
                     <button
                       onClick={() => markRead(n.id)}
-                      className="shrink-0 text-xs text-emerald-400 hover:text-emerald-300 transition-colors mt-0.5 whitespace-nowrap"
+                      className="shrink-0 text-xs text-primary hover:text-emerald-300 transition-colors mt-0.5 whitespace-nowrap"
                     >
                       Read
                     </button>

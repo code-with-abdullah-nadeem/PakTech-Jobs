@@ -20,6 +20,11 @@ export async function GET(req: NextRequest) {
   const salaryMinParam = searchParams.get("salaryMin");
   const salaryMaxParam = searchParams.get("salaryMax");
   const responseRateParam = searchParams.get("responseRate");
+  const sourceParam = searchParams.get("source");
+  // Listing payloads omit descriptions; still, cap the page so the feed
+  // imports can't turn one request into megabytes.
+  const limitParam = parseInt(searchParams.get("limit") ?? "", 10);
+  const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 500) : 300;
 
   // Validate enum values
   const jobType =
@@ -51,10 +56,15 @@ export async function GET(req: NextRequest) {
   if (q) {
     where.OR = [
       { title: { contains: q, mode: "insensitive" } },
+      { companyName: { contains: q, mode: "insensitive" } },
       { description: { contains: q, mode: "insensitive" } },
       { skills: { has: q } },
     ];
   }
+
+  // "direct" = posted on PakTechJobs by a recruiter; "imported" = from feeds.
+  if (sourceParam === "direct") where.source = null;
+  else if (sourceParam === "imported") where.source = { not: null };
 
   if (category) {
     where.category = { has: category };
@@ -93,18 +103,18 @@ export async function GET(req: NextRequest) {
     };
   }
 
-  const cacheKey = `jobs:${JSON.stringify({ q, category, city, jobType, experienceLevel, salaryMin, salaryMax, responseRate })}`;
+  const cacheKey = `jobs:${JSON.stringify({ q, category, city, jobType, experienceLevel, salaryMin, salaryMax, responseRate, sourceParam, limit })}`;
   const cached = await getCached(cacheKey);
   if (cached) return NextResponse.json(cached);
 
   try {
     const rows = await prisma.jobPost.findMany({
       where,
-      orderBy: [{ isPremium: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ isFeatured: "desc" }, { isPremium: "desc" }, { createdAt: "desc" }],
+      take: limit,
       select: {
         id: true,
         title: true,
-        description: true,
         skills: true,
         city: true,
         location: true,
@@ -118,6 +128,9 @@ export async function GET(req: NextRequest) {
         isPremium: true,
         isFeatured: true,
         featuredUntil: true,
+        source: true,
+        companyName: true,
+        companyLogoUrl: true,
         recruiter: {
           select: {
             id: true,

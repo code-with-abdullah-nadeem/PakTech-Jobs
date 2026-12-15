@@ -41,22 +41,22 @@ export default function SavedJobsPage() {
   };
 
   if (loading) return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-950">
+    <div className="flex min-h-screen items-center justify-center bg-background">
       <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-gray-950 px-4 sm:px-6 py-6 sm:py-8">
+    <div className="min-h-screen bg-background px-4 sm:px-6 py-6 sm:py-8">
       <div className="mb-6">
-        <h1 className="text-xl sm:text-2xl font-bold text-white">Saved Jobs</h1>
-        <p className="mt-1 text-sm text-gray-400">{saved.length} saved</p>
+        <h1 className="text-xl sm:text-2xl font-bold text-foreground">Saved Jobs</h1>
+        <p className="mt-1 text-sm text-muted">{saved.length} saved</p>
       </div>
 
       {saved.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-white/10 bg-gray-900 py-16 px-4 text-center">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card py-16 px-4 text-center">
           <p className="text-4xl mb-3">🔖</p>
-          <p className="text-gray-400 mb-4">No saved jobs yet</p>
+          <p className="text-muted mb-4">No saved jobs yet</p>
           <Link href="/jobs" className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 transition-colors">
             Browse Jobs
           </Link>
@@ -64,31 +64,31 @@ export default function SavedJobsPage() {
       ) : (
         <div className="space-y-3">
           {saved.map(item => (
-            <div key={item.id} className="rounded-xl border border-white/10 bg-gray-900 px-4 sm:px-5 py-4">
+            <div key={item.id} className="rounded-xl border border-border bg-card px-4 sm:px-5 py-4">
               {/* Stack vertically on mobile, row on sm+ */}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <Link href={`/jobs/${item.jobPost.id}`}
-                      className="text-sm font-semibold text-white hover:text-emerald-400 transition-colors">
+                      className="text-sm font-semibold text-foreground hover:text-primary transition-colors">
                       {item.jobPost.title}
                     </Link>
                     {item.jobPost.isClosed && (
-                      <span className="rounded-full bg-red-900/40 px-2 py-0.5 text-xs text-red-400">Closed</span>
+                      <span className="rounded-full bg-red-50 dark:bg-red-950/40 px-2 py-0.5 text-xs text-red-700 dark:text-red-300">Closed</span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-xs text-gray-400">
+                  <p className="mt-0.5 text-xs text-muted">
                     {item.jobPost.recruiter.companyName || item.jobPost.recruiter.name} · {item.jobPost.city} · {item.jobPost.jobType.replace("_", " ")}
                   </p>
-                  <p className="mt-0.5 text-xs text-gray-500">
+                  <p className="mt-0.5 text-xs text-muted">
                     PKR {item.jobPost.salaryMin.toLocaleString()} – {item.jobPost.salaryMax.toLocaleString()}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1">
                     {item.jobPost.skills.slice(0, 4).map(skill => (
-                      <span key={skill} className="rounded-full bg-emerald-900/30 px-2 py-0.5 text-xs text-emerald-400">{skill}</span>
+                      <span key={skill} className="rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-xs text-primary">{skill}</span>
                     ))}
                     {item.jobPost.skills.length > 4 && (
-                      <span className="rounded-full bg-gray-800 px-2 py-0.5 text-xs text-gray-500">+{item.jobPost.skills.length - 4}</span>
+                      <span className="rounded-full bg-surface px-2 py-0.5 text-xs text-muted">+{item.jobPost.skills.length - 4}</span>
                     )}
                   </div>
                 </div>
@@ -103,7 +103,7 @@ export default function SavedJobsPage() {
                   <button
                     onClick={() => handleUnsave(item.jobPost.id)}
                     disabled={removing === item.jobPost.id}
-                    className="flex-1 sm:flex-none rounded-lg border border-white/10 px-3 py-1.5 text-xs text-gray-400 hover:bg-white/5 disabled:opacity-50 transition-colors">
+                    className="flex-1 sm:flex-none rounded-lg border border-border px-3 py-1.5 text-xs text-muted hover:bg-surface disabled:opacity-50 transition-colors">
                     {removing === item.jobPost.id ? "…" : "Remove"}
                   </button>
                 </div>

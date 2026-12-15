@@ -138,23 +138,23 @@ export default function SalaryComparisonTool() {
                     <div className="space-y-2">
                       <div className="flex items-center gap-3">
                         <span className="text-xs w-28 truncate">{roleData1.shortTitle}</span>
-                        <div className="flex-1 h-6 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+                        <div className="flex-1 h-6 rounded-full bg-surface overflow-hidden">
                           <div
                             className="h-full rounded-full bg-gradient-to-r from-blue-500 to-blue-400 flex items-center justify-end pr-2 transition-all duration-700"
                             style={{ width: `${Math.max(pct1, 5)}%` }}
                           >
-                            <span className="text-xs text-white font-medium">{formatSalary(avg1)}</span>
+                            <span className="text-xs text-foreground font-medium">{formatSalary(avg1)}</span>
                           </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
                         <span className="text-xs w-28 truncate">{roleData2.shortTitle}</span>
-                        <div className="flex-1 h-6 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+                        <div className="flex-1 h-6 rounded-full bg-surface overflow-hidden">
                           <div
                             className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 flex items-center justify-end pr-2 transition-all duration-700"
                             style={{ width: `${Math.max(pct2, 5)}%` }}
                           >
-                            <span className="text-xs text-white font-medium">{formatSalary(avg2)}</span>
+                            <span className="text-xs text-foreground font-medium">{formatSalary(avg2)}</span>
                           </div>
                         </div>
                       </div>

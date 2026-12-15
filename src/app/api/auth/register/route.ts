@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { markLeadConverted } from "@/lib/outreach/leads";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { Role } from "@prisma/client";
@@ -100,6 +101,11 @@ export async function POST(req: NextRequest) {
 
   // Send pending verification notification to recruiter
   if (role === Role.RECRUITER) {
+    // Stop any outreach sequence to this person or their company.
+    await markLeadConverted(user.id, [email, businessEmail as string]).catch((e) =>
+      console.error("[register] lead conversion failed:", e)
+    );
+
     await prisma.notification.create({
       data: {
         userId: user.id,

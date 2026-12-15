@@ -363,3 +363,19 @@ Dockerfile                       # Production container
 ---
 
 **Built for Pakistan's tech community. Made to scale globally.**
+
+## Job feeds and employer outreach
+
+**Feeds** (`/api/cron/ingest-feeds`, daily 06:00 UTC) import tech roles from Himalayas, Remotive, Remote OK, Jobicy and company boards on Greenhouse, Lever and Ashby. Add boards in Admin, Feeds. Aggregator listings are `noindex`, carry no JobPosting schema and credit the source, as those APIs' terms require. Re-runs are idempotent; ATS listings that disappear upstream are closed.
+
+**Outreach** (`/api/cron/outreach`, weekdays 06:30 UTC) collects hiring contacts from imported job ads and company websites (robots.txt respected) and sends up to three plain emails per company. It is **off by default**; turn it on in Admin, Outreach once these are set:
+
+| Variable | Purpose |
+| --- | --- |
+| `OUTREACH_FROM` | Sender, ideally on a separate subdomain, e.g. `hello@hire.paktechjobs.com` |
+| `OUTREACH_POSTAL_ADDRESS` | Physical address in the footer (CAN-SPAM) |
+| `OUTREACH_RESEND_API_KEY` | Separate Resend key so complaints can't suspend transactional mail |
+| `RESEND_WEBHOOK_SECRET` | Signing secret for the Resend webhook at `/api/webhooks/resend` (bounces, complaints) |
+| `OUTREACH_REPLY_TO`, `OUTREACH_SENDER_NAME` | Optional |
+
+Deploy the schema change with `npx prisma migrate deploy`.

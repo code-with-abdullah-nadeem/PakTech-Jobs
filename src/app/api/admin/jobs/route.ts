@@ -25,6 +25,8 @@ export async function GET() {
       isPremium: true,
       isFeatured: true,
       featuredUntil: true,
+      source: true,
+      companyName: true,
       recruiter: {
         select: { id: true, name: true, companyName: true, email: true },
       },

@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { FeedsTab, OutreachTab, RevenueTab } from "./GrowthTabs";
+import { sourceName } from "@/lib/jobDisplay";
+
+// The system account that owns imported listings. It is not a real employer.
+const FEED_USER_EMAIL = "feeds@paktechjobs.com";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -45,6 +49,8 @@ interface AdminJob {
   isPremium: boolean;
   isFeatured: boolean;
   featuredUntil: string | null;
+  source: string | null;
+  companyName: string | null;
   recruiter: { id: string; name: string; companyName: string | null; email: string };
   _count: { applications: number };
 }
@@ -281,7 +287,7 @@ function PendingRecruiterCard({ recruiter, onRemove, onApprove }: { recruiter: P
 // ─── All Recruiters Tab ───────────────────────────────────────────────────────
 
 function RecruitersTab({ users, setUsers }: { users: AdminUser[]; setUsers: React.Dispatch<React.SetStateAction<AdminUser[]>> }) {
-  const recruiters = users.filter(u => u.role === "RECRUITER");
+  const recruiters = users.filter(u => u.role === "RECRUITER" && u.email !== FEED_USER_EMAIL);
   const [search, setSearch] = useState("");
   const filtered = recruiters.filter(r =>
     r.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -450,7 +456,7 @@ function JobsTab({ jobs, setJobs, requests, setRequests, focusJobId }: {
     (!promotedOnly || isPromoted(j)) &&
     (j.title.toLowerCase().includes(search.toLowerCase()) ||
      j.city.toLowerCase().includes(search.toLowerCase()) ||
-     (j.recruiter.companyName ?? "").toLowerCase().includes(search.toLowerCase()))
+     (j.companyName ?? j.recruiter.companyName ?? "").toLowerCase().includes(search.toLowerCase()))
   );
 
   const promotedCount = jobs.filter(isPromoted).length;
@@ -716,10 +722,13 @@ function JobsTab({ jobs, setJobs, requests, setRequests, focusJobId }: {
               return (
                 <tr key={j.id} className={`transition-colors ${promoted ? "bg-emerald-500/5 hover:bg-emerald-500/10" : "hover:bg-surface"}`}>
                   <td className="px-4 py-3 font-medium text-foreground max-w-[200px] truncate">{j.title}</td>
-                  <td className="px-4 py-3 text-muted">{j.recruiter.companyName ?? j.recruiter.name}</td>
+                  <td className="px-4 py-3 text-muted">
+                    {j.companyName ?? j.recruiter.companyName ?? j.recruiter.name}
+                    {j.source && <div className="text-xs">Imported via {sourceName(j.source)}</div>}
+                  </td>
                   <td className="px-4 py-3 text-muted">{j.city}</td>
                   <td className="px-4 py-3 text-muted">{JOB_TYPE_LABEL[j.jobType] ?? j.jobType}</td>
-                  <td className="px-4 py-3 text-muted">PKR {fmtSalary(j.salaryMin)}–{fmtSalary(j.salaryMax)}</td>
+                  <td className="px-4 py-3 text-muted">{j.salaryMin > 0 ? `PKR ${fmtSalary(j.salaryMin)}–${fmtSalary(j.salaryMax)}` : "Not disclosed"}</td>
                   <td className="px-4 py-3 text-muted">{j._count.applications}</td>
                   <td className="px-4 py-3">
                     {j.isClosed
@@ -1164,7 +1173,7 @@ export default function AdminPage() {
 
   const tabs: { key: Tab; label: string; badge?: number }[] = [
     { key: "pending", label: "Pending approvals", badge: pendingLoading ? undefined : pending.length },
-    { key: "recruiters", label: "Recruiters", badge: usersLoading ? undefined : users.filter(u => u.role === "RECRUITER").length },
+    { key: "recruiters", label: "Recruiters", badge: usersLoading ? undefined : users.filter(u => u.role === "RECRUITER" && u.email !== FEED_USER_EMAIL).length },
     { key: "seekers", label: "Job seekers", badge: usersLoading ? undefined : users.filter(u => u.role === "APPLICANT").length },
     { key: "jobs", label: "Job posts", badge: requests.length > 0 ? requests.length : (jobsLoading ? undefined : jobs.length) },
     { key: "revenue", label: "Revenue" },

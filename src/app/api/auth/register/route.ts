@@ -14,6 +14,9 @@ import {
   escapeHtml,
 } from "@/lib/adminAlerts";
 
+const MIN_FORM_MS = 3_000;
+const MAX_FORM_MS = 24 * 60 * 60 * 1000;
+
 interface RegisterBody {
   email: string;
   password: string;
@@ -23,6 +26,8 @@ interface RegisterBody {
   businessEmail?: string;
   /** Honeypot: hidden from people, filled in by form-spamming bots. */
   website?: string;
+  /** When the form was opened (ms since epoch); see the timing check below. */
+  startedAt?: number;
 }
 
 export async function POST(req: NextRequest) {
@@ -48,6 +53,18 @@ export async function POST(req: NextRequest) {
 
   if (typeof website === "string" && website.trim() !== "") {
     return NextResponse.json({ error: "Registration failed" }, { status: 400 });
+  }
+
+  // Timing check: the sign-up form sends when it was opened. Scripts that post
+  // straight to this route send nothing, and bots that drive the form submit
+  // within a second; a person needs a few seconds to type a name, email and
+  // password. Forms left open for over a day must be reloaded.
+  const age = Date.now() - Number(body.startedAt);
+  if (!Number.isFinite(age) || age < MIN_FORM_MS || age > MAX_FORM_MS) {
+    return NextResponse.json(
+      { error: "Please reload the page and try again." },
+      { status: 400 }
+    );
   }
 
   // Basic field validation

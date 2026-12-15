@@ -17,6 +17,8 @@ export default function RegisterPage() {
   const [success, setSuccess] = useState(false);
   // Honeypot; see /api/auth/register.
   const [website, setWebsite] = useState("");
+  // When the form was opened; the server rejects sign-ups sent too quickly.
+  const [startedAt] = useState(() => Date.now());
 
   // Links from "Post a job", pricing and employer outreach arrive as
   // /register?role=recruiter&company=Acme — start on the employer form.
@@ -33,7 +35,7 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      const body: Record<string, string> = { name, email, password, role, website };
+      const body: Record<string, string | number> = { name, email, password, role, website, startedAt };
       if (role === "RECRUITER") {
         body.companyName = companyName;
         body.businessEmail = businessEmail;

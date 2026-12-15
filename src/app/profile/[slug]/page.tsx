@@ -71,7 +71,7 @@ export default function PublicProfilePage({ params }: { params: Promise<{ slug: 
                 {profile.experienceLevel && <span>⚡ {profile.experienceLevel}</span>}
                 {profile.location && <span>📍 {profile.location}</span>}
                 {profile.portfolioUrl && (
-                  <a href={profile.portfolioUrl} target="_blank" rel="noopener noreferrer"
+                  <a href={profile.portfolioUrl} target="_blank" rel="nofollow ugc noopener noreferrer"
                     className="text-primary hover:underline">🌐 Portfolio</a>
                 )}
               </div>

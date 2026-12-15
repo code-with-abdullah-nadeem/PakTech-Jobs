@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { markLeadConverted } from "@/lib/outreach/leads";
+import { rateLimit } from "@/lib/rateLimit";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { Role } from "@prisma/client";
@@ -20,9 +21,21 @@ interface RegisterBody {
   role?: Role;
   companyName?: string;
   businessEmail?: string;
+  /** Honeypot: hidden from people, filled in by form-spamming bots. */
+  website?: string;
 }
 
 export async function POST(req: NextRequest) {
+  // A bot created 63 spam accounts in two days through this route. A real
+  // person signs up once; five an hour per IP covers shared office networks.
+  const limited = await rateLimit(req, {
+    prefix: "register",
+    limit: 5,
+    windowSeconds: 3600,
+    message: "Too many sign-ups from this network. Try again in an hour.",
+  });
+  if (limited) return limited;
+
   let body: RegisterBody;
 
   try {
@@ -31,7 +44,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { email, password, name, role = Role.APPLICANT, companyName, businessEmail } = body;
+  const { email, password, name, role = Role.APPLICANT, companyName, businessEmail, website } = body;
+
+  if (typeof website === "string" && website.trim() !== "") {
+    return NextResponse.json({ error: "Registration failed" }, { status: 400 });
+  }
 
   // Basic field validation
   if (!email || !password || !name) {

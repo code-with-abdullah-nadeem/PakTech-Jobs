@@ -379,3 +379,18 @@ Dockerfile                       # Production container
 | `OUTREACH_REPLY_TO`, `OUTREACH_SENDER_NAME` | Optional |
 
 Deploy the schema change with `npx prisma migrate deploy`.
+
+## AI features (Groq)
+
+The job description writer, applicant ranking, resume match and resume checker run on Groq (`openai/gpt-oss-120b`, falling back to `openai/gpt-oss-20b`).
+
+| Variable | Purpose |
+| --- | --- |
+| `GROQ_API_KEY` | Groq API key |
+| `GROQ_API_KEY_2` | Optional second key. Calls alternate between keys, and if one is rate-limited or fails the other is used |
+
+With no key set, the AI buttons say AI is switched off instead of erroring.
+
+## Jobs API (MCP)
+
+`/api/mcp` is a read-only MCP server. Callers need a free API key, created by any signed-in user at `/developers` and sent as `Authorization: Bearer ptj_...` (or `?key=`). Keys are stored as SHA-256 hashes, limited to 3 active per account and 120 requests a minute per key.

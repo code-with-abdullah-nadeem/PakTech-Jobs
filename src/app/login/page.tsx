@@ -4,119 +4,74 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
+import AuthCard, { Notice } from "@/components/AuthCard";
+import { safeNextPath } from "@/lib/safeNextPath";
+
+const ERRORS: Record<string, string> = {
+  Unauthorized: "You don't have access to that page.",
+  InvalidVerificationLink: "That confirmation link isn't valid. Sign in and we'll help you from there.",
+  VerificationFailed: "We couldn't confirm your email. Try the link again.",
+};
 
 function LoginForm() {
-  const searchParams = useSearchParams();
-  const authError = searchParams.get("error");
-  const verified = searchParams.get("verified");
-
+  const params = useSearchParams();
+  const next = safeNextPath(params.get("callbackUrl"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(
-    authError === "Unauthorized" ? "You are not authorized to access that page." : ""
-  );
+  const [error, setError] = useState(ERRORS[params.get("error") ?? ""] ?? "");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setLoading(true);
-
     try {
-      const result = await signIn("credentials", {
-        email,
-        password,
-        redirect: false,
-      });
-
+      const result = await signIn("credentials", { email, password, redirect: false });
       if (result?.error) {
-        setError("Invalid email or password. Please try again.");
-      } else {
-        // Use Next.js router for soft navigation to avoid socket teardown race
-        const sessionRes = await fetch("/api/auth/session");
-        const sessionData = await sessionRes.json();
-        const role = sessionData?.user?.role;
-        if (role === "RECRUITER") {
-          window.location.replace("/recruiter/dashboard");
-        } else if (role === "ADMIN") {
-          window.location.replace("/admin");
-        } else {
-          window.location.replace("/dashboard");
-        }
+        setError("That email and password don't match. Check them, or reset your password.");
+        return;
       }
+      const role = (await (await fetch("/api/auth/session")).json())?.user?.role;
+      const home = role === "RECRUITER" ? "/recruiter/dashboard" : role === "ADMIN" ? "/admin" : "/dashboard";
+      // A full load so the new session is picked up everywhere.
+      window.location.replace(next ?? home);
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError("Couldn't reach the server. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
   }
 
+  const registerHref = next ? `/register?callbackUrl=${encodeURIComponent(next)}` : "/register";
+
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-[var(--color-border)] p-8 w-full max-w-md">
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">Welcome back</h1>
-      <p className="text-sm text-[var(--color-muted)] mb-6">Sign in to your Clarify account.</p>
-
+    <AuthCard title="Sign in" lead={next?.startsWith("/jobs/") ? "Sign in to apply. You'll go straight back to the job." : "Welcome back to PakTechJobs."}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        {verified && (
-          <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700">
-            ✓ Email verified! You can now sign in.
+        {params.get("verified") && <Notice tone="ok">Email confirmed. Sign in to continue.</Notice>}
+        <label className="block text-[14px] font-medium">Email
+          <input type="email" required autoComplete="email" className="field mt-1" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <div>
+          <div className="flex items-baseline justify-between">
+            <label htmlFor="password" className="text-[14px] font-medium">Password</label>
+            <Link href="/forgot-password" className="text-[13px] text-primary hover:underline">Forgot password?</Link>
           </div>
-        )}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            className="w-full px-3 py-2 rounded-lg border border-[var(--color-border)] bg-white text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
-          />
+          <input id="password" type="password" required autoComplete="current-password" className="field mt-1" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-          <input
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Your password"
-            className="w-full px-3 py-2 rounded-lg border border-[var(--color-border)] bg-white text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
-          />
-        </div>
-
-        {error && (
-          <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-            {error}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-2.5 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {loading ? "Signing in…" : "Sign in"}
-        </button>
+        {error && <Notice tone="error">{error}</Notice>}
+        <button type="submit" disabled={loading} className="btn btn-primary h-11 w-full">{loading ? "Signing in…" : "Sign in"}</button>
       </form>
-
-      <p className="mt-5 text-center text-sm text-[var(--color-muted)]">
-        Don&apos;t have an account?{" "}
-        <Link href="/register" className="text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] font-medium">
-          Create one
-        </Link>
+      <p className="mt-5 text-center text-[14px] text-muted">
+        New here? <Link href={registerHref} className="font-medium text-primary hover:underline">Create a free account</Link>
       </p>
-    </div>
+    </AuthCard>
   );
 }
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12">
-      <Suspense fallback={<div className="w-full max-w-md h-64 bg-white rounded-2xl border border-[var(--color-border)] animate-pulse" />}>
-        <LoginForm />
-      </Suspense>
-    </div>
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

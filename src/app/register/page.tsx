@@ -2,8 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { signIn } from "next-auth/react";
+import AuthCard, { Notice } from "@/components/AuthCard";
+import { safeNextPath } from "@/lib/safeNextPath";
 
 type Role = "APPLICANT" | "RECRUITER";
+
+const ROLE_COPY: Record<Role, { tab: string; lead: string }> = {
+  APPLICANT: { tab: "I'm looking for work", lead: "Apply in one step, save jobs and get matching roles by email." },
+  RECRUITER: { tab: "I'm hiring", lead: "Post jobs for free and manage applicants in one place." },
+};
 
 export default function RegisterPage() {
   const [role, setRole] = useState<Role>("APPLICANT");
@@ -14,190 +22,112 @@ export default function RegisterPage() {
   const [businessEmail, setBusinessEmail] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const [next, setNext] = useState<string | null>(null);
   // Honeypot; see /api/auth/register.
   const [website, setWebsite] = useState("");
   // When the form was opened; the server rejects sign-ups sent too quickly.
   const [startedAt] = useState(() => Date.now());
 
   // Links from "Post a job", pricing and employer outreach arrive as
-  // /register?role=recruiter&company=Acme — start on the employer form.
+  // /register?role=recruiter&company=Acme; "Apply" links carry callbackUrl.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("role")?.toLowerCase() === "recruiter") setRole("RECRUITER");
     const company = params.get("company")?.trim();
     if (company) setCompanyName(company.slice(0, 120));
+    setNext(safeNextPath(params.get("callbackUrl")));
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setLoading(true);
-
     try {
       const body: Record<string, string | number> = { name, email, password, role, website, startedAt };
       if (role === "RECRUITER") {
         body.companyName = companyName;
         body.businessEmail = businessEmail;
       }
-
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      const data = await res.json();
-
+      const res = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error ?? "Registration failed. Please try again.");
-      } else {
-        setSuccess(true);
+        setError(data.error ?? "Couldn't create the account. Try again.");
+        return;
       }
+      // Sign straight in rather than making people type their password again.
+      const signedIn = await signIn("credentials", { email, password, redirect: false });
+      const home = role === "RECRUITER" ? "/recruiter/dashboard?welcome=1" : "/dashboard/profile?welcome=1";
+      window.location.replace(signedIn?.error ? `/login${next ? `?callbackUrl=${encodeURIComponent(next)}` : ""}` : next ?? home);
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError("Couldn't reach the server. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
   }
 
-  if (success) {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="bg-white rounded-2xl shadow-sm border border-[var(--color-border)] p-8 w-full max-w-md text-center">
-          <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
-            <svg className="w-7 h-7 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">Account created</h2>
-          <p className="text-[var(--color-muted)] text-sm mb-6">
-            Your account has been created successfully. You can now sign in.
-          </p>
-          <Link href="/login" className="inline-block px-6 py-2.5 rounded-lg bg-[var(--color-primary)] text-white text-sm font-semibold hover:bg-[var(--color-primary-dark)] transition-colors">
-            Sign in
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12">
-      <div className="bg-white rounded-2xl shadow-sm border border-[var(--color-border)] p-8 w-full max-w-md">
-        <h1 className="text-2xl font-bold text-gray-900 mb-1">Create an account</h1>
-        <p className="text-sm text-[var(--color-muted)] mb-6">Join Clarify to find jobs or hire talent.</p>
-
-        {/* Role toggle */}
-        <div className="flex rounded-lg border border-[var(--color-border)] p-1 mb-6 bg-gray-50">
-          {(["APPLICANT", "RECRUITER"] as Role[]).map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setRole(r)}
-              className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
-                role === r
-                  ? "bg-white text-[var(--color-primary)] shadow-sm border border-[var(--color-border)]"
-                  : "text-[var(--color-muted)] hover:text-gray-700"
-              }`}
-            >
-              {r === "APPLICANT" ? "Job Seeker" : "Recruiter"}
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Hidden from people and screen readers; bots fill it in. */}
-          <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
-            <label htmlFor="website">Website</label>
-            <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Full name</label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ali Hassan"
-              className="w-full px-3 py-2 rounded-lg border border-[var(--color-border)] bg-white text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="w-full px-3 py-2 rounded-lg border border-[var(--color-border)] bg-white text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Min. 8 characters"
-              className="w-full px-3 py-2 rounded-lg border border-[var(--color-border)] bg-white text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
-            />
-          </div>
-
-          {role === "RECRUITER" && (
-            <>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Company name</label>
-                <input
-                  type="text"
-                  required
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                  placeholder="Acme Corp"
-                  className="w-full px-3 py-2 rounded-lg border border-[var(--color-border)] bg-white text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Business email</label>
-                <input
-                  type="email"
-                  required
-                  value={businessEmail}
-                  onChange={(e) => setBusinessEmail(e.target.value)}
-                  placeholder="hr@acmecorp.com"
-                  className="w-full px-3 py-2 rounded-lg border border-[var(--color-border)] bg-white text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
-                />
-              </div>
-            </>
-          )}
-
-          {error && (
-            <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-              {error}
-            </p>
-          )}
-
+    <AuthCard title="Create your account" lead={ROLE_COPY[role].lead}>
+      <div role="tablist" aria-label="Account type" className="mb-5 grid grid-cols-2 gap-1 rounded-lg bg-surface p-1">
+        {(["APPLICANT", "RECRUITER"] as Role[]).map((r) => (
           <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2.5 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] text-white text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            key={r}
+            type="button"
+            role="tab"
+            aria-selected={role === r}
+            onClick={() => setRole(r)}
+            className={`rounded-md py-2 text-[14px] font-medium ${role === r ? "bg-card text-foreground shadow-sm" : "text-muted hover:text-foreground"}`}
           >
-            {loading ? "Creating account…" : "Create account"}
+            {ROLE_COPY[r].tab}
           </button>
-        </form>
-
-        <p className="mt-5 text-center text-sm text-[var(--color-muted)]">
-          Already have an account?{" "}
-          <Link href="/login" className="text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] font-medium">
-            Sign in
-          </Link>
-        </p>
+        ))}
       </div>
-    </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Hidden from people and screen readers; bots fill it in. */}
+        <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+          <label htmlFor="website">Website</label>
+          <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+        </div>
+        <label className="block text-[14px] font-medium">Full name
+          <input type="text" required autoComplete="name" className="field mt-1" value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="block text-[14px] font-medium">Email
+          <input type="email" required autoComplete="email" className="field mt-1" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <label className="block text-[14px] font-medium">Password
+          <input type="password" required minLength={8} autoComplete="new-password" className="field mt-1" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <span className="mt-1 block text-[13px] font-normal text-muted">At least 8 characters.</span>
+        </label>
+
+        {role === "RECRUITER" && (
+          <>
+            <label className="block text-[14px] font-medium">Company name
+              <input type="text" required autoComplete="organization" className="field mt-1" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+            </label>
+            <label className="block text-[14px] font-medium">Work email
+              <input type="email" required className="field mt-1" value={businessEmail} onChange={(e) => setBusinessEmail(e.target.value)} placeholder="you@yourcompany.com" />
+              <span className="mt-1 block text-[13px] font-normal text-muted">We use it to confirm you work there. Jobs go live once we&apos;ve checked, usually within a working day.</span>
+            </label>
+          </>
+        )}
+
+        {error && (
+          <Notice tone="error">
+            {error}{" "}
+            {error.includes("already exists") && <Link href="/forgot-password" className="font-medium underline">Reset your password</Link>}
+          </Notice>
+        )}
+
+        <button type="submit" disabled={loading} className="btn btn-primary h-11 w-full">{loading ? "Creating account…" : "Create account"}</button>
+        <p className="text-center text-[13px] text-muted">
+          By creating an account you agree to the <Link href="/terms" className="underline">terms</Link> and <Link href="/privacy" className="underline">privacy policy</Link>.
+        </p>
+      </form>
+
+      <p className="mt-5 text-center text-[14px] text-muted">
+        Already have an account?{" "}
+        <Link href={next ? `/login?callbackUrl=${encodeURIComponent(next)}` : "/login"} className="font-medium text-primary hover:underline">Sign in</Link>
+      </p>
+    </AuthCard>
   );
 }

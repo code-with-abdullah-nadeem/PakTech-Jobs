@@ -1,243 +1,279 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 
 type Tab = "generate" | "rank" | "match";
 
+interface MyJob { id: string; title: string; city: string; isActive: boolean; isClosed: boolean }
+interface Ranking { applicationId: string; applicantName: string | null; score: number; reason: string }
+interface Match {
+  matchScore: number; matchLevel: string; matchingSkills: string[]; missingSkills: string[];
+  strengths: string[]; gaps: string[]; recommendation: string;
+}
+
+const TABS: { id: Tab; label: string; blurb: string }[] = [
+  { id: "generate", label: "Write a job description", blurb: "Give a title and a few skills; get a full description to edit and post." },
+  { id: "rank", label: "Rank applicants", blurb: "Order the new applicants on one of your jobs by fit, with a reason for each." },
+  { id: "match", label: "Check a resume", blurb: "Paste any resume to see how well it fits one of your jobs." },
+];
+
+/** POST JSON and return the body, or throw with the server's message. */
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch {
+    throw new Error("Couldn't reach the server. Check your connection and try again.");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || (data as { error?: string }).error) {
+    throw new Error((data as { error?: string }).error ?? "Something went wrong. Try again.");
+  }
+  return data as T;
+}
+
+function ErrorNote({ text }: { text: string }) {
+  return text ? <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-[14px] text-red-800 dark:bg-red-950/40 dark:text-red-200">{text}</p> : null;
+}
+
+function List({ title, items }: { title: string; items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <div>
+      <h4 className="text-[14px] font-semibold">{title}</h4>
+      <ul className="mt-1 list-disc space-y-1 pl-5 text-[14px] text-muted">{items.map((x) => <li key={x}>{x}</li>)}</ul>
+    </div>
+  );
+}
+
+function JobSelect({ jobs, value, onChange, id }: { jobs: MyJob[] | null; value: string; onChange: (v: string) => void; id: string }) {
+  if (jobs && jobs.length === 0) {
+    return (
+      <p className="text-[14px] text-muted">
+        You haven&apos;t posted a job yet. <Link href="/recruiter/jobs/new" className="font-medium text-primary hover:underline">Post one</Link> first.
+      </p>
+    );
+  }
+  return (
+    <select id={id} className="field" value={value} onChange={(e) => onChange(e.target.value)} disabled={!jobs}>
+      <option value="">{jobs ? "Choose a job" : "Loading your jobs…"}</option>
+      {jobs?.map((j) => (
+        <option key={j.id} value={j.id}>
+          {j.title}, {j.city}{j.isClosed ? " (closed)" : !j.isActive ? " (inactive)" : ""}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export default function RecruiterAIToolsPage() {
   const [tab, setTab] = useState<Tab>("generate");
+  const [jobs, setJobs] = useState<MyJob[] | null>(null);
 
-  const [genTitle, setGenTitle] = useState("");
-  const [genSkills, setGenSkills] = useState("");
-  const [genLevel, setGenLevel] = useState("");
-  const [genType, setGenType] = useState("");
-  const [genCity, setGenCity] = useState("");
+  const [gen, setGen] = useState({ title: "", skills: "", level: "", type: "", city: "" });
   const [genResult, setGenResult] = useState("");
-  const [genLoading, setGenLoading] = useState(false);
+  const [genBusy, setGenBusy] = useState(false);
+  const [genError, setGenError] = useState("");
+  const [copied, setCopied] = useState(false);
 
-  const [rankJobId, setRankJobId] = useState("");
-  const [rankResult, setRankResult] = useState<{ applicationId: string; score: number; reason: string }[]>([]);
-  const [rankLoading, setRankLoading] = useState(false);
+  const [rankJob, setRankJob] = useState("");
+  const [rankings, setRankings] = useState<Ranking[] | null>(null);
+  const [rankNote, setRankNote] = useState("");
+  const [rankBusy, setRankBusy] = useState(false);
   const [rankError, setRankError] = useState("");
 
-  const [matchResume, setMatchResume] = useState("");
-  const [matchJobId, setMatchJobId] = useState("");
-  const [matchResult, setMatchResult] = useState<{
-    matchScore: number; matchLevel: string; matchingSkills: string[];
-    missingSkills: string[]; strengths: string[]; gaps: string[]; recommendation: string;
-  } | null>(null);
-  const [matchLoading, setMatchLoading] = useState(false);
+  const [matchJob, setMatchJob] = useState("");
+  const [resume, setResume] = useState("");
+  const [match, setMatch] = useState<Match | null>(null);
+  const [matchBusy, setMatchBusy] = useState(false);
   const [matchError, setMatchError] = useState("");
 
-  const handleGenerate = async (e: React.FormEvent) => {
+  useEffect(() => {
+    fetch("/api/recruiter/jobs")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d: MyJob[]) => setJobs(Array.isArray(d) ? d : []))
+      .catch(() => setJobs([]));
+  }, []);
+
+  async function generate(e: React.FormEvent) {
     e.preventDefault();
-    setGenLoading(true); setGenResult("");
-    const res = await fetch("/api/ai/generate-job-description", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: genTitle,
-        skills: genSkills.split(",").map(s => s.trim()).filter(Boolean),
-        experienceLevel: genLevel || undefined,
-        jobType: genType || undefined,
-        city: genCity || undefined,
-      }),
-    });
-    const data = await res.json();
-    setGenResult(data.description || data.error || "Failed");
-    setGenLoading(false);
-  };
+    setGenBusy(true); setGenError(""); setGenResult(""); setCopied(false);
+    try {
+      const d = await postJson<{ description: string }>("/api/ai/generate-job-description", {
+        title: gen.title,
+        skills: gen.skills.split(",").map((s) => s.trim()).filter(Boolean),
+        experienceLevel: gen.level || undefined,
+        jobType: gen.type || undefined,
+        city: gen.city || undefined,
+      });
+      setGenResult(d.description);
+    } catch (err) {
+      setGenError((err as Error).message);
+    } finally {
+      setGenBusy(false);
+    }
+  }
 
-  const handleRank = async (e: React.FormEvent) => {
+  async function rank(e: React.FormEvent) {
     e.preventDefault();
-    setRankLoading(true); setRankResult([]); setRankError("");
-    const res = await fetch("/api/ai/rank-candidates", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jobPostId: rankJobId }),
-    });
-    const data = await res.json();
-    if (data.error) setRankError(data.error);
-    else setRankResult(data.rankings || []);
-    setRankLoading(false);
-  };
+    setRankBusy(true); setRankError(""); setRankings(null); setRankNote("");
+    try {
+      const d = await postJson<{ rankings: Ranking[]; message?: string }>("/api/ai/rank-candidates", { jobPostId: rankJob });
+      setRankings(d.rankings);
+      setRankNote(d.message ?? "");
+    } catch (err) {
+      setRankError((err as Error).message);
+    } finally {
+      setRankBusy(false);
+    }
+  }
 
-  const handleMatch = async (e: React.FormEvent) => {
+  async function check(e: React.FormEvent) {
     e.preventDefault();
-    setMatchLoading(true); setMatchResult(null); setMatchError("");
-    const res = await fetch("/api/ai/match-resume", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ resumeText: matchResume, jobPostId: matchJobId }),
-    });
-    const data = await res.json();
-    if (data.error) setMatchError(data.error);
-    else setMatchResult(data);
-    setMatchLoading(false);
-  };
+    setMatchBusy(true); setMatchError(""); setMatch(null);
+    try {
+      setMatch(await postJson<Match>("/api/ai/match-resume", { resumeText: resume, jobPostId: matchJob }));
+    } catch (err) {
+      setMatchError((err as Error).message);
+    } finally {
+      setMatchBusy(false);
+    }
+  }
 
-  const tabs: { id: Tab; label: string; icon: string }[] = [
-    { id: "generate", label: "Generate", icon: "✍️" },
-    { id: "rank", label: "Rank", icon: "🏆" },
-    { id: "match", label: "Match", icon: "🎯" },
-  ];
-
-  const inputCls = "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-emerald-500 focus:outline-none";
-  const btnCls = "rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors";
+  const active = TABS.find((t) => t.id === tab)!;
 
   return (
-    <div className="min-h-screen bg-background px-4 sm:px-6 py-6 sm:py-8">
-      <div className="mb-6">
-        <h1 className="text-xl sm:text-2xl font-bold text-foreground">AI Recruiting Tools</h1>
-        <p className="mt-1 text-sm text-muted">Powered by Gemini AI</p>
-      </div>
+    <div className="mx-auto max-w-4xl px-4 pb-20 pt-8 sm:px-6">
+      <h1 className="text-[28px] font-semibold tracking-[-0.02em]">AI tools</h1>
+      <p className="mt-1 text-[15px] text-muted">Drafts and suggestions to save you time. Always read them before you act on them.</p>
 
-      {/* Tabs — scrollable on mobile */}
-      <div className="mb-6 flex overflow-x-auto webkit-removed border-b border-border gap-0">
-        {tabs.map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)}
-            className={`flex shrink-0 items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-              tab === t.id ? "border-emerald-500 text-primary" : "border-transparent text-muted hover:text-foreground"
-            }`}>
-            <span>{t.icon}</span>
-            <span className="hidden sm:inline">{t.label === "Generate" ? "Generate Description" : t.label === "Rank" ? "Rank Candidates" : "Match Resume"}</span>
-            <span className="sm:hidden">{t.label}</span>
+      <div role="tablist" aria-label="AI tools" className="mt-6 flex flex-wrap gap-1 border-b border-border">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`-mb-px border-b-2 px-3 py-2.5 text-[15px] font-medium ${tab === t.id ? "border-primary text-foreground" : "border-transparent text-muted hover:text-foreground"}`}
+          >
+            {t.label}
           </button>
         ))}
       </div>
+      <p className="mt-4 text-[15px] text-muted">{active.blurb}</p>
 
-      <div className="w-full max-w-2xl">
-        {/* Generate */}
-        {tab === "generate" && (
-          <div>
-            <form onSubmit={handleGenerate} className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
-              <div>
-                <label className="block text-xs text-muted mb-1">Job Title *</label>
-                <input value={genTitle} onChange={e => setGenTitle(e.target.value)} placeholder="Senior React Developer" className={inputCls} />
-              </div>
-              <div>
-                <label className="block text-xs text-muted mb-1">Required Skills (comma-separated)</label>
-                <input value={genSkills} onChange={e => setGenSkills(e.target.value)} placeholder="React, TypeScript, Node.js" className={inputCls} />
-              </div>
-              {/* 1 col on mobile, 3 on sm */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="block text-xs text-muted mb-1">Level</label>
-                  <select value={genLevel} onChange={e => setGenLevel(e.target.value)} className={inputCls}>
-                    <option value="">Any</option>
-                    {["JUNIOR","MID","SENIOR","LEAD"].map(l => <option key={l} value={l}>{l}</option>)}
-                  </select>
+      {tab === "generate" && (
+        <div className="mt-5 space-y-5">
+          <form onSubmit={generate} className="panel grid gap-4 p-5 sm:grid-cols-2">
+            <label className="text-[14px] font-medium sm:col-span-2">Job title
+              <input className="field mt-1" required maxLength={120} value={gen.title} onChange={(e) => setGen({ ...gen, title: e.target.value })} placeholder="Senior Backend Engineer" />
+            </label>
+            <label className="text-[14px] font-medium sm:col-span-2">Key skills, separated by commas
+              <input className="field mt-1" value={gen.skills} onChange={(e) => setGen({ ...gen, skills: e.target.value })} placeholder="Node.js, PostgreSQL, AWS" />
+            </label>
+            <label className="text-[14px] font-medium">Experience
+              <select className="field mt-1" value={gen.level} onChange={(e) => setGen({ ...gen, level: e.target.value })}>
+                <option value="">Any</option><option value="JUNIOR">Junior</option><option value="MID">Mid-level</option><option value="SENIOR">Senior</option><option value="LEAD">Lead</option>
+              </select>
+            </label>
+            <label className="text-[14px] font-medium">Job type
+              <select className="field mt-1" value={gen.type} onChange={(e) => setGen({ ...gen, type: e.target.value })}>
+                <option value="">Any</option><option value="FULL_TIME">Full-time</option><option value="PART_TIME">Part-time</option><option value="CONTRACT">Contract</option><option value="INTERNSHIP">Internship</option><option value="REMOTE">Remote</option>
+              </select>
+            </label>
+            <label className="text-[14px] font-medium sm:col-span-2">City
+              <input className="field mt-1" value={gen.city} onChange={(e) => setGen({ ...gen, city: e.target.value })} placeholder="Lahore" />
+            </label>
+            <div className="sm:col-span-2">
+              <button className="btn btn-primary" disabled={genBusy || !gen.title.trim()}>{genBusy ? "Writing… (about 10 seconds)" : "Write description"}</button>
+            </div>
+          </form>
+          <ErrorNote text={genError} />
+          {genResult && (
+            <div className="panel p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[16px] font-semibold">Draft</h2>
+                <div className="flex gap-2">
+                  <button className="btn btn-quiet h-9 px-3 text-[14px]" onClick={() => { navigator.clipboard.writeText(genResult); setCopied(true); }}>
+                    {copied ? "Copied" : "Copy"}
+                  </button>
+                  <Link href="/recruiter/jobs/new" className="btn btn-primary h-9 px-3 text-[14px]">Post a job</Link>
                 </div>
-                <div>
-                  <label className="block text-xs text-muted mb-1">Type</label>
-                  <select value={genType} onChange={e => setGenType(e.target.value)} className={inputCls}>
-                    <option value="">Any</option>
-                    {["FULL_TIME","REMOTE","CONTRACT","INTERNSHIP","PART_TIME"].map(t => <option key={t} value={t}>{t.replace("_"," ")}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs text-muted mb-1">City</label>
-                  <input value={genCity} onChange={e => setGenCity(e.target.value)} placeholder="Lahore" className={inputCls} />
-                </div>
               </div>
-              <button type="submit" disabled={genLoading || !genTitle.trim()} className={btnCls}>
-                {genLoading ? "Generating…" : "✨ Generate Description"}
-              </button>
-            </form>
-            {genResult && (
-              <div className="mt-4 rounded-xl border border-border bg-card p-4 sm:p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold text-foreground">Generated Description</h3>
-                  <button onClick={() => navigator.clipboard.writeText(genResult)} className="text-xs text-primary hover:text-emerald-300">Copy</button>
-                </div>
-                <pre className="whitespace-pre-wrap text-sm text-foreground leading-relaxed overflow-x-auto">{genResult}</pre>
-              </div>
-            )}
-          </div>
-        )}
+              <label className="sr-only" htmlFor="draft">Draft description, editable</label>
+              <textarea id="draft" rows={18} className="field py-3 text-[15px] leading-relaxed" value={genResult} onChange={(e) => setGenResult(e.target.value)} />
+            </div>
+          )}
+        </div>
+      )}
 
-        {/* Rank */}
-        {tab === "rank" && (
-          <div>
-            <form onSubmit={handleRank} className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
-              <div>
-                <label className="block text-xs text-muted mb-1">Job Post ID *</label>
-                <input value={rankJobId} onChange={e => setRankJobId(e.target.value)} placeholder="Enter job post ID" className={inputCls} />
-                <p className="mt-1 text-xs text-muted">Ranks all APPLIED/SEEN candidates for this job</p>
-              </div>
-              <button type="submit" disabled={rankLoading || !rankJobId.trim()} className={btnCls}>
-                {rankLoading ? "Ranking…" : "🏆 Rank Candidates"}
-              </button>
-            </form>
-            {rankError && <p className="mt-3 text-sm text-red-700 dark:text-red-300">{rankError}</p>}
-            {rankResult.length > 0 && (
-              <div className="mt-4 space-y-2">
-                {rankResult.map((r, i) => (
-                  <div key={r.applicationId} className="rounded-xl border border-border bg-card px-4 py-3 flex items-start gap-3">
-                    <span className="text-base font-bold text-muted w-6 shrink-0">#{i + 1}</span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1 flex-wrap">
-                        <span className="text-xs text-muted font-mono truncate">{r.applicationId}</span>
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${r.score >= 80 ? "bg-emerald-50 dark:bg-emerald-950/40 text-primary" : r.score >= 60 ? "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300" : "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300"}`}>
-                          {r.score}/100
-                        </span>
+      {tab === "rank" && (
+        <div className="mt-5 space-y-5">
+          <form onSubmit={rank} className="panel space-y-4 p-5">
+            <label className="block text-[14px] font-medium" htmlFor="rank-job">Job</label>
+            <JobSelect id="rank-job" jobs={jobs} value={rankJob} onChange={setRankJob} />
+            <p className="text-[13px] text-muted">Ranks applicants you haven&apos;t moved past &quot;Viewed&quot; yet.</p>
+            <button className="btn btn-primary" disabled={rankBusy || !rankJob}>{rankBusy ? "Ranking…" : "Rank applicants"}</button>
+          </form>
+          <ErrorNote text={rankError} />
+          {rankings && (
+            rankings.length === 0 ? (
+              <p className="text-[15px] text-muted">No new applicants on this job yet.</p>
+            ) : (
+              <ol className="panel divide-y divide-rule">
+                {rankNote && <li className="px-5 py-3 text-[14px] text-muted">{rankNote}</li>}
+                {rankings.map((r, i) => (
+                  <li key={r.applicationId} className="flex gap-4 px-5 py-4">
+                    <span className="tabular w-6 shrink-0 text-[15px] text-muted">{i + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-medium">{r.applicantName || "Applicant"}</span>
+                        <span className="tabular text-[15px] font-semibold">{r.score}<span className="text-[13px] font-normal text-muted"> / 100</span></span>
                       </div>
-                      <p className="text-xs text-muted">{r.reason}</p>
+                      <p className="mt-1 text-[14px] text-muted">{r.reason}</p>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
-            )}
-          </div>
-        )}
+              </ol>
+            )
+          )}
+          {rankings && rankings.length > 0 && (
+            <p className="text-[14px] text-muted">Open the job in <Link href="/recruiter/dashboard" className="font-medium text-primary hover:underline">your dashboard</Link> to review applicants.</p>
+          )}
+        </div>
+      )}
 
-        {/* Match */}
-        {tab === "match" && (
-          <div>
-            <form onSubmit={handleMatch} className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
-              <div>
-                <label className="block text-xs text-muted mb-1">Job Post ID *</label>
-                <input value={matchJobId} onChange={e => setMatchJobId(e.target.value)} placeholder="Enter job post ID" className={inputCls} />
+      {tab === "match" && (
+        <div className="mt-5 space-y-5">
+          <form onSubmit={check} className="panel space-y-4 p-5">
+            <div>
+              <label className="block text-[14px] font-medium" htmlFor="match-job">Job</label>
+              <div className="mt-1"><JobSelect id="match-job" jobs={jobs} value={matchJob} onChange={setMatchJob} /></div>
+            </div>
+            <label className="block text-[14px] font-medium" htmlFor="resume">Resume text</label>
+            <textarea id="resume" rows={10} className="field py-3 text-[14px]" value={resume} onChange={(e) => setResume(e.target.value)} placeholder="Paste the resume here" />
+            <p className="text-[13px] text-muted">{resume.trim().length < 50 ? `At least 50 characters (${resume.trim().length} so far).` : `${resume.trim().length.toLocaleString()} characters.`}</p>
+            <button className="btn btn-primary" disabled={matchBusy || !matchJob || resume.trim().length < 50}>{matchBusy ? "Checking…" : "Check fit"}</button>
+          </form>
+          <ErrorNote text={matchError} />
+          {match && (
+            <div className="panel space-y-4 p-5">
+              <div className="flex items-baseline gap-3">
+                <span className="tabular text-[32px] font-semibold">{match.matchScore}</span>
+                <span className="text-[15px] text-muted">/ 100, {match.matchLevel.toLowerCase()} fit</span>
               </div>
-              <div>
-                <label className="block text-xs text-muted mb-1">Resume Text *</label>
-                <textarea value={matchResume} onChange={e => setMatchResume(e.target.value)} rows={7}
-                  placeholder="Paste the candidate's resume text here…"
-                  className={`${inputCls} resize-y`} />
+              <p className="text-[15px]">{match.recommendation}</p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <List title="Matching skills" items={match.matchingSkills} />
+                <List title="Missing skills" items={match.missingSkills} />
+                <List title="Strengths" items={match.strengths} />
+                <List title="Gaps" items={match.gaps} />
               </div>
-              <button type="submit" disabled={matchLoading || !matchJobId.trim() || matchResume.trim().length < 50} className={btnCls}>
-                {matchLoading ? "Analyzing…" : "🎯 Analyze Match"}
-              </button>
-            </form>
-            {matchError && <p className="mt-3 text-sm text-red-700 dark:text-red-300">{matchError}</p>}
-            {matchResult && (
-              <div className="mt-4 space-y-3">
-                <div className="rounded-xl border border-border bg-card p-4 flex items-start gap-4">
-                  <div className={`text-3xl font-bold shrink-0 ${matchResult.matchScore >= 80 ? "text-primary" : matchResult.matchScore >= 60 ? "text-amber-700 dark:text-amber-300" : "text-red-700 dark:text-red-300"}`}>
-                    {matchResult.matchScore}%
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground">{matchResult.matchLevel} Match</p>
-                    <p className="text-xs text-muted mt-0.5 leading-relaxed">{matchResult.recommendation}</p>
-                  </div>
-                </div>
-                {/* 1 col on mobile, 2 on sm */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-emerald-500/20 bg-emerald-50 dark:bg-emerald-950/40 p-3">
-                    <p className="text-xs font-semibold text-primary mb-2">Matching Skills</p>
-                    <div className="flex flex-wrap gap-1">
-                      {matchResult.matchingSkills.map(s => <span key={s} className="rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-xs text-primary">{s}</span>)}
-                    </div>
-                  </div>
-                  <div className="rounded-xl border border-red-500/20 bg-red-50 dark:bg-red-950/40 p-3">
-                    <p className="text-xs font-semibold text-red-700 dark:text-red-300 mb-2">Missing Skills</p>
-                    <div className="flex flex-wrap gap-1">
-                      {matchResult.missingSkills.map(s => <span key={s} className="rounded-full bg-red-50 dark:bg-red-950/40 px-2 py-0.5 text-xs text-red-700 dark:text-red-300">{s}</span>)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

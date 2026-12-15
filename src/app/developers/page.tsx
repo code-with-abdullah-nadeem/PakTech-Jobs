@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ApiKeyManager from "./ApiKeyManager";
 
 export const metadata: Metadata = {
   title: "Jobs API for AI assistants (MCP)",
   description:
-    "Connect Claude, ChatGPT, Cursor or any MCP client to PakTechJobs and search open tech jobs in Pakistan. Free, read-only, no sign-in.",
+    "Connect Claude, ChatGPT, Cursor or any MCP client to PakTechJobs and search open tech jobs in Pakistan. Free, read-only, with a free API key.",
   alternates: { canonical: "/developers" },
 };
 
@@ -30,25 +31,37 @@ export default function DevelopersPage() {
       <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.02em]">Search PakTechJobs from your AI assistant</h1>
       <p className="mt-4 text-[17px] leading-relaxed text-muted">
         PakTechJobs runs a public MCP server. Connect it to Claude, ChatGPT, Cursor or any other MCP client and ask for jobs in plain
-        language, or pull listings into your own tools. It is free, read-only and needs no account.
+        language, or pull listings into your own tools. It is free and read-only; you need a free API key.
       </p>
 
+      <section className="mt-10" aria-labelledby="key">
+        <h2 id="key" className="text-[20px] font-semibold">1. Get an API key</h2>
+        <p className="mb-4 mt-2 text-[15px] text-muted">Keys are free. Each account can have three; revoke one any time.</p>
+        <ApiKeyManager />
+      </section>
+
       <section className="mt-10" aria-labelledby="connect">
-        <h2 id="connect" className="text-[20px] font-semibold">Connect</h2>
-        <p className="mt-2 text-[15px] text-muted">Server address (Streamable HTTP):</p>
+        <h2 id="connect" className="text-[20px] font-semibold">2. Connect</h2>
+        <p className="mt-2 text-[15px] text-muted">Server address (Streamable HTTP). Replace YOUR_KEY with your key.</p>
         <Code>{ENDPOINT}</Code>
 
         <h3 className="mt-6 text-[16px] font-semibold">Claude</h3>
-        <p className="mt-1 text-[15px] text-muted">Settings, Connectors, Add custom connector, then paste the address above. In Claude Code:</p>
-        <Code>{`claude mcp add --transport http paktechjobs ${ENDPOINT}`}</Code>
+        <p className="mt-1 text-[15px] text-muted">Settings, Connectors, Add custom connector, then paste this address:</p>
+        <Code>{`${ENDPOINT}?key=YOUR_KEY`}</Code>
+        <p className="mt-3 text-[15px] text-muted">In Claude Code:</p>
+        <Code>{`claude mcp add --transport http paktechjobs ${ENDPOINT} --header "Authorization: Bearer YOUR_KEY"`}</Code>
 
         <h3 className="mt-6 text-[16px] font-semibold">Cursor, VS Code and other clients</h3>
         <p className="mt-1 text-[15px] text-muted">Add this to your MCP settings file:</p>
         <Code>{`{
   "mcpServers": {
-    "paktechjobs": { "url": "${ENDPOINT}" }
+    "paktechjobs": {
+      "url": "${ENDPOINT}",
+      "headers": { "Authorization": "Bearer YOUR_KEY" }
+    }
   }
 }`}</Code>
+        <p className="mt-3 text-[15px] text-muted">Treat the key like a password. If it leaks, revoke it above and create a new one.</p>
       </section>
 
       <section className="mt-10" aria-labelledby="tools">
@@ -69,7 +82,7 @@ export default function DevelopersPage() {
       <section className="mt-10" aria-labelledby="terms">
         <h2 id="terms" className="text-[20px] font-semibold">Fair use</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">
-          Up to 120 requests a minute from one address. Salaries are monthly, in PKR. When you show a listing to someone, link to its
+          Up to 120 requests a minute per key. Salaries are monthly, in PKR. When you show a listing to someone, link to its
           PakTechJobs page and credit PakTechJobs. The server covers jobs posted here and jobs from company careers boards; listings
           that other job sites supplied are not included.
         </p>

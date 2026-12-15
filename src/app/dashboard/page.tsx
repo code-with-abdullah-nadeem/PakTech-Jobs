@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { io, Socket } from "socket.io-client";
+import { usePolling } from "@/hooks/usePolling";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
@@ -505,9 +505,7 @@ export default function DashboardPage() {
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ message: string; stage: string } | null>(null);
-  const [socketConnected, setSocketConnected] = useState(true);
   const [detailAppId, setDetailAppId] = useState<string | null>(null);
-  const socketRef = useRef<Socket | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useGSAP(() => {
@@ -534,49 +532,26 @@ export default function DashboardPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Socket.io: real-time stage updates
+  // Stage changes: refresh every minute while the tab is open, and tell the
+  // seeker when an employer moves one of their applications.
   const sessionUserId = session?.user?.id;
-  useEffect(() => {
-    if (!sessionUserId) return;
-
-    const socket = io(window.location.origin, {
-      path: "/api/socketio",
-      reconnectionAttempts: 5,
-      reconnectionDelay: 2000,
-    });
-    socketRef.current = socket;
-
-    socket.on(
-      "application:stage_changed",
-      ({ applicationId, newStage, jobTitle }: { applicationId: string; newStage: PipelineStage; jobTitle?: string }) => {
-        setApplications((prev) =>
-          prev.map((app) =>
-            app.id === applicationId
-              ? { ...app, stage: newStage, updatedAt: new Date().toISOString() }
-              : app
-          )
-        );
-        if (jobTitle) {
-          setToast({ message: jobTitle, stage: newStage });
-          setTimeout(() => setToast(null), 5000);
-        }
-      }
-    );
-
-    socket.on("connect", () => {
-      setSocketConnected(true);
-      fetch("/api/applications")
-        .then(r => r.json())
-        .then((data: Application[]) => { if (Array.isArray(data)) setApplications(data); })
-        .catch(() => {});
-    });
-    socket.on("disconnect", () => setSocketConnected(false));
-
-    return () => {
-      socket.disconnect();
-      socketRef.current = null;
-    };
-  }, [sessionUserId]);
+  usePolling(() => {
+    return fetch("/api/applications")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: Application[] | null) => {
+        if (!Array.isArray(data)) return;
+        setApplications((prev) => {
+          const before = new Map(prev.map((a) => [a.id, a.stage]));
+          const moved = data.find((a) => before.has(a.id) && before.get(a.id) !== a.stage);
+          if (moved) {
+            setToast({ message: moved.jobPost?.title ?? "An application", stage: moved.stage });
+            setTimeout(() => setToast(null), 5000);
+          }
+          return data;
+        });
+      })
+      .catch(() => {});
+  }, 60_000, !!sessionUserId);
 
   const userName = session?.user?.name ?? "there";
 
@@ -668,33 +643,21 @@ export default function DashboardPage() {
             ))}
           </div>
         ) : applications.length === 0 ? (
-          <div className="text-center py-24 text-muted">
-            <p className="text-5xl mb-4">📭</p>
-            <p className="text-lg font-medium">No applications yet</p>
-            <p className="text-sm mt-2">
-              Browse{" "}
-              <a href="/jobs" className="text-primary hover:underline">
-                open roles
-              </a>{" "}
-              and apply to get started.
+          <div className="panel px-6 py-14 text-center">
+            <p className="text-[18px] font-semibold text-foreground">No applications yet</p>
+            <p className="mx-auto mt-2 max-w-md text-[15px] text-muted">
+              Add your skills to your profile and we&apos;ll email you matching jobs every week. When you find one, apply in a single step.
             </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <Link href="/jobs" className="btn btn-primary">Browse jobs</Link>
+              <Link href="/dashboard/profile" className="btn btn-quiet">Complete your profile</Link>
+            </div>
           </div>
         ) : (
           <>
             <p className="text-sm text-muted mb-5">
-              {applications.length} application{applications.length !== 1 ? "s" : ""}
-              {" "}· stages update in real time
-              <span className="inline-flex items-center gap-1 ml-2 text-success">
-                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                Live
-              </span>
+              {applications.length} application{applications.length !== 1 ? "s" : ""}. Statuses refresh every minute while this page is open.
             </p>
-            {!socketConnected && (
-              <div className="mb-4 flex items-center gap-2 rounded-lg bg-yellow-500/10 border border-yellow-500/20 px-4 py-2.5 text-sm text-yellow-400">
-                <span>⚠</span>
-                <span>Real-time updates paused — reconnecting…</span>
-              </div>
-            )}
             <div className="space-y-4">
               {applications.map((app) => (
                 <ApplicationCard key={app.id} app={app} onViewDetail={setDetailAppId} onWithdraw={handleWithdraw} />
@@ -712,8 +675,8 @@ export default function DashboardPage() {
         {toast && (
           <div className="fixed bottom-6 right-6 z-50 rounded-xl bg-card border border-border px-5 py-3.5 shadow-2xl max-w-sm">
             <p className="text-xs text-muted mb-0.5">Application status updated</p>
-            <p className="text-sm font-medium text-white">{toast.message}</p>
-            <p className="text-xs text-success mt-0.5">→ {toast.stage}</p>
+            <p className="text-sm font-medium text-foreground">{toast.message}</p>
+            <p className="text-xs text-primary mt-0.5">Now: {STAGE_LABEL[toast.stage as PipelineStage] ?? toast.stage}</p>
           </div>
         )}
       </div>

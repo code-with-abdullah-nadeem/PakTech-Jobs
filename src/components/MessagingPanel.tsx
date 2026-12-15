@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { io, Socket } from "socket.io-client";
+import { usePolling } from "@/hooks/usePolling";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -156,7 +156,6 @@ export default function MessagingPanel({
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const socketRef = useRef<Socket | null>(null);
 
   // Fetch message history
   useEffect(() => {
@@ -169,45 +168,20 @@ export default function MessagingPanel({
       .finally(() => setLoading(false));
   }, [threadId]);
 
-  // Socket.io real-time events
-  useEffect(() => {
-    const socket = io(window.location.origin, {
-      path: "/api/socketio",
-      reconnectionAttempts: 5,
-      reconnectionDelay: 2000,
-    });
-    socketRef.current = socket;
-
-    socket.on("message:new", ({ threadId: tid, message }: { threadId: string; message: Message }) => {
-      if (tid !== threadId) return;
-      setMessages((prev) => {
-        // Avoid duplicates
-        if (prev.some((m) => m.id === message.id)) return prev;
-        return [...prev, message];
-      });
-    });
-
-    socket.on("message:delivered", ({ messageId }: { messageId: string }) => {
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === messageId ? { ...m, deliveredAt: new Date().toISOString() } : m
-        )
-      );
-    });
-
-    socket.on("message:read", ({ messageId }: { messageId: string }) => {
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === messageId ? { ...m, readAt: new Date().toISOString() } : m
-        )
-      );
-    });
-
-    return () => {
-      socket.disconnect();
-      socketRef.current = null;
-    };
-  }, [threadId]);
+  // New messages, delivery and read receipts: refresh every 8 seconds while
+  // the conversation is open and visible.
+  usePolling(() => {
+    return fetch(`/api/messages/${threadId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: Message[] | null) => {
+        if (!Array.isArray(data)) return;
+        setMessages((prev) => {
+          const same = prev.length === data.length && prev.every((m, i) => m.id === data[i].id && m.readAt === data[i].readAt && m.deliveredAt === data[i].deliveredAt);
+          return same ? prev : data;
+        });
+      })
+      .catch(() => {});
+  }, 8_000);
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {

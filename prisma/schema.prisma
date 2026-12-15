@@ -195,6 +195,7 @@ model User {
   promotionRequests         PromotionRequest[] @relation("PromotionRequester")
   promotionReviews          PromotionRequest[] @relation("PromotionReviewer")
   planEnquiries             PlanEnquiry[]      @relation("PlanEnquirer")
+  apiKeys                   ApiKey[]
 }
 
 model JobPost {
@@ -692,4 +693,21 @@ model AppSetting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+/// Keys for the public MCP server (/api/mcp). Only a SHA-256 hash is stored;
+/// the key itself is shown to its owner once, at creation.
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  /// First characters of the key, shown so owners can tell keys apart.
+  prefix     String
+  keyHash    String    @unique
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  @@index([userId])
 }

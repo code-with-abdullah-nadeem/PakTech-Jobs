@@ -1,18 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { createJobsMcpServer } from "@/lib/mcp/server";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimitByUser } from "@/lib/rateLimit";
+import { apiKeyFrom, verifyApiKey } from "@/lib/apiKeys";
 
 /**
- * Public, read-only MCP server for PakTechJobs listings.
- * Connect any MCP client to https://www.paktechjobs.com/api/mcp
- * (Streamable HTTP, no sign-in).
+ * Read-only MCP server for PakTechJobs listings.
+ * Connect any MCP client to https://www.paktechjobs.com/api/mcp with a free
+ * API key from /developers, sent as "Authorization: Bearer ptj_..." or ?key=.
  */
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
+function rpcError(status: number, message: string): Response {
+  return NextResponse.json({ jsonrpc: "2.0", error: { code: -32001, message }, id: null }, { status });
+}
+
 async function handle(req: NextRequest): Promise<Response> {
-  const limited = await rateLimit(req, {
+  const raw = apiKeyFrom(req);
+  if (!raw) {
+    return rpcError(401, "An API key is required. Create a free one at https://www.paktechjobs.com/developers and send it as 'Authorization: Bearer <key>' or add ?key=<key> to the URL.");
+  }
+  const key = await verifyApiKey(raw);
+  if (!key) return rpcError(401, "This API key is not valid or has been revoked. Manage keys at https://www.paktechjobs.com/developers");
+
+  // Limit per key, so one heavy user can't exhaust a shared office IP.
+  const limited = await rateLimitByUser(key.id, {
     prefix: "mcp",
     limit: 120,
     windowSeconds: 60,

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
+import { aiErrorBody, groqChat } from "@/lib/ai/groq";
 import { auth } from "@/lib/auth";
 import { rateLimitByUser, RATE_LIMITS } from "@/lib/rateLimit";
 import { requireVerifiedRecruiter } from "@/lib/requireVerifiedRecruiter";
@@ -23,41 +23,31 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "title is required" }, { status: 400 });
   }
 
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 20).join(", ") : "");
+
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
-    const prompt = `You are an expert technical recruiter writing a job description for a Pakistani tech company.
+    const description = await groqChat({
+      system:
+        "You write job descriptions for tech companies hiring in Pakistan. Plain text only: no markdown headings, " +
+        "no asterisks, no emojis. Use short paragraphs and lines starting with a hyphen for lists. Never invent the " +
+        "company's name, salary figures or benefits that weren't given; write [Company] where the name belongs.",
+      user: `Write a job description for this role.
 
-Write a professional, engaging job description for the following role:
-- Title: ${title}
-- Skills required: ${Array.isArray(skills) ? skills.join(", ") : "Not specified"}
-- Experience level: ${experienceLevel || "Not specified"}
-- Job type: ${jobType || "Not specified"}
-- Location: ${city || "Pakistan"}
+Title: ${title.slice(0, 120)}
+Skills: ${list(skills) || "not specified"}
+Experience level: ${typeof experienceLevel === "string" ? experienceLevel : "not specified"}
+Job type: ${typeof jobType === "string" ? jobType : "not specified"}
+Location: ${typeof city === "string" && city ? city : "Pakistan"}
 
-The description should:
-1. Start with a compelling 2-3 sentence company/role overview
-2. List 5-7 key responsibilities using bullet points
-3. List required qualifications and skills
-4. List nice-to-have skills
-5. Mention any perks or benefits typical for Pakistani tech companies
-6. Be 300-500 words total
-7. Use professional but approachable tone
-
-Return ONLY the job description text, no extra commentary.`;
-
-    const response = await ai.models.generateContent({
-      model: "gemini-2.0-flash",
-      contents: prompt,
+Include, in this order: a 2-3 sentence overview of the role; 5-7 responsibilities; required skills and experience;
+nice-to-have skills; and a short "How to apply" line. 250-400 words.`,
+      maxTokens: 1800,
+      temperature: 0.6,
     });
-
-    const description = response.text?.trim();
-    if (!description) {
-      return NextResponse.json({ error: "AI returned empty response" }, { status: 500 });
-    }
-
     return NextResponse.json({ description });
   } catch (error) {
     console.error("[AI generate-job-description] error:", error);
-    return NextResponse.json({ error: "AI generation failed" }, { status: 500 });
+    const { body, status } = aiErrorBody(error);
+    return NextResponse.json(body, { status });
   }
 }

@@ -15,6 +15,10 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  // Honeypot; see /api/auth/register.
+  const [website, setWebsite] = useState("");
+  // When the form was opened; the server rejects sign-ups sent too quickly.
+  const [startedAt] = useState(() => Date.now());
 
   // Links from "Post a job", pricing and employer outreach arrive as
   // /register?role=recruiter&company=Acme — start on the employer form.
@@ -31,7 +35,7 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      const body: Record<string, string> = { name, email, password, role };
+      const body: Record<string, string | number> = { name, email, password, role, website, startedAt };
       if (role === "RECRUITER") {
         body.companyName = companyName;
         body.businessEmail = businessEmail;
@@ -103,6 +107,11 @@ export default function RegisterPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Hidden from people and screen readers; bots fill it in. */}
+          <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+            <label htmlFor="website">Website</label>
+            <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+          </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Full name</label>
             <input

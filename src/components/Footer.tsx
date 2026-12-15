@@ -40,6 +40,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     links: [
       { href: "/register?role=recruiter", label: "Post a job" },
       { href: "/pricing", label: "Pricing" },
+      { href: "/developers", label: "Jobs API (MCP)" },
       { href: "/about", label: "About" },
       { href: "/contact", label: "Contact" },
     ],

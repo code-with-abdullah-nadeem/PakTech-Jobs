@@ -1,13 +1,16 @@
 @import "tailwindcss";
 
 /*
- * Palette: LinkedIn's structural blue with Glassdoor's warmth.
+ * PakTechJobs — "classifieds, refined".
  *
- * Base tokens resolve through CSS variables so `bg-card`, `text-muted` etc.
- * adapt to the theme on their own. The `-dark` tokens stay *static dark* values
- * rather than aliasing the base ones — `dark:bg-card-dark` still resolves
- * correctly, and Footer's unconditional `bg-surface-dark` keeps its always-dark
- * treatment.
+ * Job boards descend from newspaper classifieds: dense, scannable, honest.
+ * The system keeps that density and drops the noise — one typeface, one deep
+ * flag-green for action, saffron reserved for paid placement, hairline rules
+ * instead of shadows.
+ *
+ * Every component reads colour through these variables, so light/dark and any
+ * future rebrand happen here. Tailwind's `emerald` scale is remapped to the
+ * brand green so older pages that hard-coded emerald follow the brand.
  */
 @theme inline {
   --color-background: var(--background);
@@ -17,12 +20,10 @@
   --color-primary-dark: var(--primary-hover);
   --color-primary-light: var(--primary-tint);
 
-  /* Green now means success — verified employers, healthy response rates —
-     rather than being the brand colour. */
   --color-success: var(--success);
+  --color-danger: var(--danger);
 
-  /* Warm amber: promoted listings and rating marks. Deliberately not blue, so
-     "sponsored" never reads as "selected". */
+  /* Saffron: promoted listings only. Never used for ordinary emphasis. */
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-tint);
 
@@ -30,194 +31,220 @@
   --color-card: var(--card);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-rule: var(--rule);
 
-  /* Static dark values for the explicit dark: variants already in the codebase. */
-  --color-surface-dark: #1e242c;
-  --color-card-dark: #1b2027;
-  --color-border-dark: #2c333d;
+  --color-surface-dark: var(--surface);
+  --color-card-dark: var(--card);
+  --color-border-dark: var(--border);
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Legacy emerald → brand green. */
+  --color-emerald-50: #eef6f2;
+  --color-emerald-100: #d6eadf;
+  --color-emerald-200: #add5c0;
+  --color-emerald-300: #7dbb9c;
+  --color-emerald-400: #4f9e7a;
+  --color-emerald-500: #1f7a55;
+  --color-emerald-600: #156445;
+  --color-emerald-700: #0e4d36;
+  --color-emerald-800: #0b3c2a;
+  --color-emerald-900: #082c1f;
+  --color-emerald-950: #051c14;
+
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-panel: 10px;
 }
 
 :root {
-  --background: #f4f2ee;
-  --foreground: #1b1f23;
-  --primary: #0a66c2;
-  --primary-hover: #004182;
-  --primary-tint: #e7f0fa;
-  --success: #057642;
-  --accent: #c37d16;
-  --accent-tint: #fffaf2;
-  --surface: #eef3f8;
+  --background: #f6f7f8;
+  --foreground: #15181c;
+  --primary: #0e4d36;
+  --primary-hover: #0a3a29;
+  --primary-tint: #e8f1ec;
+  --success: #157347;
+  --danger: #b42318;
+  --accent: #b4741a;
+  --accent-tint: #fdf6ea;
+  --surface: #eff1f3;
   --card: #ffffff;
-  --muted: #56687a;
-  --border: #dfe1e6;
+  --muted: #5c6672;
+  --border: #e2e5e9;
+  --rule: #edeff2;
+  color-scheme: light;
 }
 
-/* Dark mode via .dark class (set by ThemeProvider) */
 .dark {
-  --background: #12161c;
-  --foreground: #e8edf2;
-  /* Lightened so it clears AA on a dark ground — #0A66C2 would not. */
-  --primary: #5ea9f0;
-  --primary-hover: #8cc2f6;
-  --primary-tint: #16263a;
-  --success: #4ed08a;
-  --accent: #e0a458;
-  --accent-tint: #241c10;
-  --surface: #1e242c;
-  --card: #1b2027;
-  --muted: #93a1b0;
-  --border: #2c333d;
+  --background: #0f1214;
+  --foreground: #e9ecef;
+  /* Lifted so links and buttons clear AA on the dark ground. */
+  --primary: #5cc497;
+  --primary-hover: #86d6b3;
+  --primary-tint: #14261e;
+  --success: #5cc497;
+  --danger: #f07167;
+  --accent: #e3a74f;
+  --accent-tint: #231b0e;
+  --surface: #171b1e;
+  --card: #15191c;
+  --muted: #98a2ad;
+  --border: #262c31;
+  --rule: #1e2327;
+  color-scheme: dark;
 }
 
-/* Fallback: system preference when no class is set */
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --background: #12161c;
-    --foreground: #e8edf2;
-    --primary: #5ea9f0;
-    --primary-hover: #8cc2f6;
-    --primary-tint: #16263a;
-    --success: #4ed08a;
-    --accent: #e0a458;
-    --accent-tint: #241c10;
-    --surface: #1e242c;
-    --card: #1b2027;
-    --muted: #93a1b0;
-    --border: #2c333d;
+    --background: #0f1214;
+    --foreground: #e9ecef;
+    --primary: #5cc497;
+    --primary-hover: #86d6b3;
+    --primary-tint: #14261e;
+    --success: #5cc497;
+    --danger: #f07167;
+    --accent: #e3a74f;
+    --accent-tint: #231b0e;
+    --surface: #171b1e;
+    --card: #15191c;
+    --muted: #98a2ad;
+    --border: #262c31;
+    --rule: #1e2327;
+    color-scheme: dark;
   }
 }
 
-* {
-  scroll-behavior: smooth;
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  text-rendering: optimizeLegibility;
 }
 
-/* Custom animations */
-@keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* Salaries, counts and dates line up in columns. */
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
-@keyframes slide-in-right {
-  from {
-    opacity: 0;
-    transform: translateX(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
+::selection {
+  background: var(--primary-tint);
+  color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
 }
 
-@keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(10, 102, 194, 0.3);
+/* ── Shared primitives ───────────────────────────────────────────────────── */
+
+/* In the components layer so utilities (h-9, px-4, w-24…) can override them. */
+@layer components {
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
   }
-  50% {
-    box-shadow: 0 0 40px rgba(10, 102, 194, 0.6);
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.5rem;
+    padding: 0 1.125rem;
+    border-radius: 8px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+  }
+  .dark .btn-primary {
+    color: #0b1a13;
+  }
+  .btn-primary:hover {
+    background: var(--primary-hover);
+  }
+  .btn-quiet {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+  }
+  .btn-quiet:hover {
+    border-color: var(--muted);
+  }
+
+  .field {
+    width: 100%;
+    height: 2.75rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 0.9375rem;
+  }
+  .field::placeholder {
+    color: var(--muted);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-tint);
+  }
+  textarea.field {
+    height: auto;
+    padding: 0.5rem 0.875rem;
   }
 }
 
-@keyframes gradient-shift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-.animate-fade-in-up {
-  animation: fade-in-up 0.6s ease-out forwards;
-}
-
-.animate-fade-in {
-  animation: fade-in 0.5s ease-out forwards;
-}
-
-.animate-slide-in-right {
-  animation: slide-in-right 0.5s ease-out forwards;
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 3s ease-in-out infinite;
-}
-
-.animate-gradient {
-  background-size: 200% 200%;
-  animation: gradient-shift 4s ease infinite;
-}
-
-/* Delay utilities */
-.delay-100 { animation-delay: 0.1s; opacity: 0; }
-.delay-200 { animation-delay: 0.2s; opacity: 0; }
-.delay-300 { animation-delay: 0.3s; opacity: 0; }
-.delay-400 { animation-delay: 0.4s; opacity: 0; }
-.delay-500 { animation-delay: 0.5s; opacity: 0; }
-
-/* Glass effect */
-.glass {
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-:root:not(.dark) .glass {
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-/* Gradient text */
+/* ── Legacy utilities, neutralised ──────────────────────────────────────────
+ * Older pages still reference these. They now render quietly instead of the
+ * glows and gradient text they used to produce.
+ */
 .gradient-text {
-  background: linear-gradient(135deg, #0a66c2, #2e8bd8);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--primary);
+}
+.glass {
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.animate-fade-in-up,
+.animate-fade-in,
+.animate-slide-in-right,
+.animate-pulse-glow,
+.animate-gradient,
+.delay-100,
+.delay-200,
+.delay-300,
+.delay-400,
+.delay-500 {
+  animation: none;
+  opacity: 1;
+}
+.gsap-card-hover:hover {
+  box-shadow: none;
 }
 
 .webkit-removed::-webkit-scrollbar {
   display: none;
 }
-
 .webkit-removed {
   scrollbar-width: none;
   -ms-overflow-style: none;
-}
-
-/* Magnetic card hover — works with GSAP transforms */
-.gsap-card-hover {
-  transition: box-shadow 0.3s ease, border-color 0.3s ease;
-  will-change: transform;
-}
-
-.gsap-card-hover:hover {
-  box-shadow: 0 20px 60px -10px rgba(10, 102, 194, 0.15), 0 8px 24px -4px rgba(0,0,0,0.3);
-}
-
-/* Smooth clip-path transitions */
-.clip-reveal {
-  clip-path: inset(100% 0 0 0);
-}
-
-/* GPU-accelerated elements */
-.gsap-gpu {
-  will-change: transform, opacity;
-  backface-visibility: hidden;
-  transform: translateZ(0);
 }

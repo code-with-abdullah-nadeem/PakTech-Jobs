@@ -114,7 +114,7 @@ export default function SalariesPage() {
                   </span>
                 ))}
                 {role.skills.length > 4 && (
-                  <span className="px-2.5 py-1 bg-gray-100 dark:bg-gray-800 text-muted text-xs rounded-full">
+                  <span className="px-2.5 py-1 bg-surface text-muted text-xs rounded-full">
                     +{role.skills.length - 4}
                   </span>
                 )}

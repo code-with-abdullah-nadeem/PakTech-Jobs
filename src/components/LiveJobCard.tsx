@@ -1,6 +1,14 @@
-"use client";
-
 import Link from "next/link";
+import {
+  companyOf,
+  formatSalary,
+  isNew,
+  JOB_TYPE_LABEL,
+  LEVEL_LABEL,
+  monogramHue,
+  sourceName,
+  timeAgo,
+} from "@/lib/jobDisplay";
 
 export interface LiveJob {
   id: string;
@@ -17,198 +25,112 @@ export interface LiveJob {
   isPremium?: boolean;
   isFeatured?: boolean;
   featuredUntil?: string | null;
+  source?: string | null;
+  companyName?: string | null;
+  companyLogoUrl?: string | null;
   recruiter: {
     id: string;
     name: string;
     companyName: string | null;
-    responseRate: number;
-    avgResponseTimeHours: number | null;
-    recruiterVerified: boolean;
+    responseRate?: number;
+    avgResponseTimeHours?: number | null;
+    recruiterVerified?: boolean;
   };
 }
 
-/**
- * Response rate rendered as a star mark plus a plain-language label.
- *
- * The rating language is deliberate: a percentage alone reads as a statistic,
- * where stars read as a judgement a person can act on at a glance.
- */
-function ResponseRate({ rate }: { rate: number }) {
-  const stars = Math.max(1, Math.round((rate / 100) * 5));
-  const tone =
-    rate >= 90
-      ? "text-success"
-      : rate >= 70
-      ? "text-accent"
-      : "text-muted";
-  const label = rate >= 90 ? "Highly responsive" : rate >= 70 ? "Responsive" : "Slow to respond";
+export function promotedNow(job: Pick<LiveJob, "isFeatured" | "featuredUntil">): boolean {
+  if (!job.isFeatured) return false;
+  return !job.featuredUntil || new Date(job.featuredUntil).getTime() > Date.now();
+}
 
+export function CompanyMark({ name, logoUrl, size = 44 }: { name: string; logoUrl?: string | null; size?: number }) {
+  const hue = monogramHue(name);
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className="text-accent text-xs tracking-[0.08em]" aria-hidden="true">
-        {"★".repeat(stars)}
-        <span className="opacity-30">{"★".repeat(5 - stars)}</span>
-      </span>
-      <span className={`text-xs font-semibold ${tone}`}>
-        {rate}% {label}
-      </span>
+    <span
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-card text-[15px] font-semibold"
+      style={{
+        width: size,
+        height: size,
+        ...(logoUrl ? {} : { color: `hsl(${hue} 35% 32%)`, background: `hsl(${hue} 30% 95%)` }),
+      }}
+      aria-hidden="true"
+    >
+      {logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logoUrl} alt="" className="h-full w-full object-contain p-1" loading="lazy" />
+      ) : (
+        name.charAt(0).toUpperCase()
+      )}
     </span>
   );
 }
 
-function formatJobType(jt: string) {
-  return jt.replace(/_/g, "-").replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function formatExperience(el: string) {
-  return el.charAt(0) + el.slice(1).toLowerCase();
-}
-
-function timeAgo(iso: string): string {
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 7) return `${days} days ago`;
-  const weeks = Math.floor(days / 7);
-  if (weeks < 5) return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
-  const months = Math.floor(days / 30);
-  return months <= 1 ? "1 month ago" : `${months} months ago`;
-}
-
-export default function LiveJobCard({ job }: { job: LiveJob }) {
-  const isRemote = job.jobType === "REMOTE" || job.location.toLowerCase().includes("remote");
-  const companyName = job.recruiter.companyName ?? job.recruiter.name;
-  const isAggregated = !!job.applyUrl;
-
-  // Mirrors isPromotionActive() — a promotion that lapsed since the nightly
-  // expiry cron ran must stop showing as promoted straight away.
-  const isPromoted =
-    !!job.isFeatured &&
-    (!job.featuredUntil || new Date(job.featuredUntil).getTime() > Date.now());
-
-  const shell = isPromoted
-    ? "border-border border-l-[3px] border-l-accent bg-accent-soft dark:bg-card"
-    : "border-border bg-card";
+/**
+ * One listing as a dense, scannable row — the classifieds heritage of a job
+ * board. Rows sit inside a single panel separated by rules; the whole row is
+ * the link. Promoted rows get a saffron edge and label, nothing louder.
+ */
+export default function LiveJobCard({ job, now }: { job: LiveJob; now?: Date }) {
+  const company = companyOf(job);
+  const salary = formatSalary(job.salaryMin, job.salaryMax);
+  const promoted = promotedNow(job);
+  const fresh = isNew(job.createdAt, now);
+  const place = job.jobType === "REMOTE" || job.city === "Remote" ? "Remote" : job.city;
+  const via = sourceName(job.source);
 
   return (
     <article
-      className={`group relative flex flex-col rounded-lg border ${shell} p-5 transition-shadow duration-200 hover:shadow-[0_4px_16px_-4px_rgba(27,31,35,0.16)]`}
+      className={`group relative flex gap-4 px-4 py-4 transition-colors hover:bg-surface/60 sm:px-5 ${
+        promoted ? "bg-accent-soft shadow-[inset_3px_0_0_var(--accent)]" : ""
+      }`}
     >
-      {/* Status badges */}
-      {(isPromoted || job.isPremium || isAggregated) && (
-        <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-          {isPromoted && (
-            <span className="rounded-[3px] bg-accent px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.05em] text-white">
-              ★ Promoted
-            </span>
-          )}
-          {job.isPremium && (
-            <span className="rounded-[3px] border border-accent/30 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.05em] text-accent">
-              Premium
-            </span>
-          )}
-          {isAggregated && (
-            <span className="rounded-[3px] border border-border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-muted">
-              External
-            </span>
-          )}
-        </div>
-      )}
+      <CompanyMark name={company} logoUrl={job.companyLogoUrl} />
 
-      <div className="flex items-start gap-3">
-        {/* Company mark */}
-        <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg border border-border bg-surface">
-          <span className="text-lg font-bold text-muted">{companyName.charAt(0)}</span>
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <h3 className="text-base font-semibold leading-6 tracking-[-0.01em] text-primary">
-            {isAggregated ? (
-              <a
-                href={job.applyUrl!}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:underline focus:outline-none focus-visible:underline"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {job.title}
-              </a>
-            ) : (
-              <Link href={`/jobs/${job.id}`} className="focus:outline-none focus-visible:underline">
-                <span className="absolute inset-0" aria-hidden="true" />
-                {job.title}
-              </Link>
-            )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-[16px] font-semibold leading-snug text-foreground">
+            <Link href={`/jobs/${job.id}`} className="outline-none after:absolute after:inset-0 group-hover:text-primary">
+              {job.title}
+            </Link>
           </h3>
-
-          <p className="mt-0.5 text-sm font-medium text-foreground">
-            {companyName}
-            {job.recruiter.recruiterVerified && (
-              <span className="ml-1 text-primary" title="Verified employer">
-                ✓
-              </span>
-            )}
-          </p>
-
-          <p className="mt-0.5 text-xs text-muted">
-            {isRemote ? "Remote" : job.city} &middot; {formatJobType(job.jobType)} &middot;{" "}
-            {formatExperience(job.experienceLevel)}
-          </p>
+          <span className="tabular shrink-0 pt-0.5 text-[13px] text-muted">{timeAgo(job.createdAt, now)}</span>
         </div>
-      </div>
 
-      <p className="mt-3 text-sm font-semibold text-foreground">
-        PKR {job.salaryMin.toLocaleString()} &ndash; {job.salaryMax.toLocaleString()}
-      </p>
-
-      {/* Response rate — recruiter-posted jobs only; aggregated listings have no recruiter to rate */}
-      {!isAggregated && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <ResponseRate rate={Math.round(job.recruiter.responseRate)} />
-          {job.recruiter.avgResponseTimeHours != null && (
-            <span className="text-xs text-muted">
-              &middot; replies in ~{job.recruiter.avgResponseTimeHours}h
-            </span>
+        <p className="mt-0.5 text-[14px] text-muted">
+          <span className="font-medium text-foreground">{company}</span>
+          {job.recruiter.recruiterVerified && !job.source && (
+            <svg className="ml-1 inline h-3.5 w-3.5 -translate-y-px text-success" viewBox="0 0 16 16" fill="currentColor" aria-label="Verified employer" role="img"><path d="M8 0l2 1.6 2.5-.2.7 2.4 2.1 1.4-.9 2.4.9 2.4-2.1 1.4-.7 2.4-2.5-.2L8 16l-2-1.6-2.5.2-.7-2.4L.7 10.8l.9-2.4-.9-2.4 2.1-1.4.7-2.4 2.5.2zM6.9 10.9l4.6-4.6-1-1-3.6 3.6-1.6-1.6-1 1z"/></svg>
           )}
+          {place === "Remote" ? ", remote" : ` in ${place}`}
+          {job.jobType !== "REMOTE" && `, ${(JOB_TYPE_LABEL[job.jobType] ?? job.jobType).toLowerCase()}`}
+          {`, ${(LEVEL_LABEL[job.experienceLevel] ?? job.experienceLevel).toLowerCase()}`}
+        </p>
+
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          {promoted && (
+            <span className="rounded bg-accent px-1.5 py-px text-[12px] font-semibold text-white">Promoted</span>
+          )}
+          {fresh && !promoted && (
+            <span className="rounded border border-success/40 px-1.5 py-px text-[12px] font-medium text-success">New</span>
+          )}
+          {salary && <span className="tabular text-[13px] font-semibold text-foreground">{salary}</span>}
+          <ul className="flex flex-wrap gap-1.5" aria-label="Skills">
+            {job.skills.slice(0, 4).map((s) => (
+              <li key={s} className="rounded bg-surface px-1.5 py-px text-[12px] text-muted">{s}</li>
+            ))}
+          </ul>
+          {via && <span className="text-[12px] text-muted">via {via}</span>}
         </div>
-      )}
-
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        {job.skills.slice(0, 4).map((skill) => (
-          <span
-            key={skill}
-            className="rounded bg-surface px-2 py-0.5 text-xs font-medium text-muted"
-          >
-            {skill}
-          </span>
-        ))}
-        {job.skills.length > 4 && (
-          <span className="text-xs text-muted">+{job.skills.length - 4} more</span>
-        )}
-      </div>
-
-      <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-        <span className="text-xs text-muted">{timeAgo(job.createdAt)}</span>
-
-        {isAggregated ? (
-          <a
-            href={job.applyUrl!}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="relative z-10 rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-primary-dark"
-          >
-            Apply now
-          </a>
-        ) : (
-          <Link
-            href={`/jobs/${job.id}`}
-            className="relative z-10 rounded-full border border-primary px-4 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary-light"
-          >
-            View job
-          </Link>
-        )}
       </div>
     </article>
+  );
+}
+
+/** The panel that rows live in. */
+export function JobList({ children, label }: { children: React.ReactNode; label?: string }) {
+  return (
+    <div className="panel divide-y divide-rule overflow-hidden" role="list" aria-label={label}>
+      {children}
+    </div>
   );
 }

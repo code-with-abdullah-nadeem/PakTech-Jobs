@@ -4,10 +4,14 @@ import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
-type State = "working" | "unsubscribed" | "resubscribed" | "invalid" | "error";
+type State = "working" | "unsubscribed" | "resubscribed" | "invalid" | "error" | "outreach";
 
 function UnsubscribeInner() {
-  const token = useSearchParams().get("token") ?? "";
+  const params = useSearchParams();
+  const token = params.get("token") ?? "";
+  // Employer outreach unsubscribes are completed server-side and land here
+  // with ?outreach=done|invalid.
+  const outreach = params.get("outreach");
   const [state, setState] = useState<State>("working");
   const [busy, setBusy] = useState(false);
 
@@ -15,6 +19,10 @@ function UnsubscribeInner() {
   // corporate link scanners and inbox previewers fetch every URL in an email,
   // and would otherwise unsubscribe people who never clicked.
   useEffect(() => {
+    if (outreach) {
+      setState(outreach === "done" ? "outreach" : "invalid");
+      return;
+    }
     if (!token) {
       setState("invalid");
       return;
@@ -38,7 +46,7 @@ function UnsubscribeInner() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, outreach]);
 
   async function resubscribe() {
     setBusy(true);
@@ -58,17 +66,17 @@ function UnsubscribeInner() {
 
   return (
     <main className="min-h-[70vh] flex items-center justify-center px-4 py-16">
-      <div className="w-full max-w-md rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-8 text-center shadow-sm">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-sm">
         {state === "working" && (
-          <p className="text-gray-600 dark:text-gray-400">Updating your preferences…</p>
+          <p className="text-muted">Updating your preferences…</p>
         )}
 
         {state === "unsubscribed" && (
           <>
-            <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
+            <h1 className="text-xl font-semibold text-foreground">
               You&apos;ve been unsubscribed
             </h1>
-            <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+            <p className="mt-3 text-sm text-muted">
               You won&apos;t receive job digests or re-engagement emails from
               PakTechJobs any more. You&apos;ll still get essential updates about
               your applications and interviews.
@@ -83,12 +91,22 @@ function UnsubscribeInner() {
           </>
         )}
 
+        {state === "outreach" && (
+          <>
+            <h1 className="text-xl font-semibold text-foreground">You won&apos;t hear from us again</h1>
+            <p className="mt-3 text-sm text-muted">
+              We&apos;ve removed this address from employer outreach. If you want to hire through PakTechJobs later, you can
+              still create an account yourself.
+            </p>
+          </>
+        )}
+
         {state === "resubscribed" && (
           <>
-            <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
+            <h1 className="text-xl font-semibold text-foreground">
               You&apos;re resubscribed
             </h1>
-            <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+            <p className="mt-3 text-sm text-muted">
               Job digests and updates will start arriving again.
             </p>
           </>
@@ -96,10 +114,10 @@ function UnsubscribeInner() {
 
         {state === "invalid" && (
           <>
-            <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
+            <h1 className="text-xl font-semibold text-foreground">
               This link isn&apos;t valid
             </h1>
-            <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+            <p className="mt-3 text-sm text-muted">
               It may have already been used or replaced. You can manage email
               preferences from your dashboard instead.
             </p>
@@ -108,20 +126,20 @@ function UnsubscribeInner() {
 
         {state === "error" && (
           <>
-            <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
+            <h1 className="text-xl font-semibold text-foreground">
               Something went wrong
             </h1>
-            <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+            <p className="mt-3 text-sm text-muted">
               We couldn&apos;t update your preferences. Please try again, or
               contact us and we&apos;ll sort it out.
             </p>
           </>
         )}
 
-        <div className="mt-8 border-t border-gray-100 dark:border-gray-800 pt-5">
+        <div className="mt-8 border-t border-border pt-5">
           <Link
             href="/jobs"
-            className="text-sm text-gray-500 hover:text-emerald-600 dark:text-gray-500"
+            className="text-sm text-muted hover:text-emerald-600"
           >
             Browse jobs on PakTechJobs
           </Link>

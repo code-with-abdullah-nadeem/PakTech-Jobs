@@ -1,6 +1,9 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.EMAIL_SERVER_PASSWORD);
+// Created on first send, not at import: the constructor throws without a key,
+// which would take down every route that merely imports this module.
+let defaultClient: Resend | null = null;
+const resendClient = () => (defaultClient ??= new Resend(process.env.EMAIL_SERVER_PASSWORD));
 const FROM = process.env.EMAIL_FROM || "noreply@paktechjobs.com";
 
 export interface EmailPayload {
@@ -37,10 +40,10 @@ export interface DetailedEmailPayload extends EmailPayload {
  */
 export async function sendEmailDetailed(
   payload: DetailedEmailPayload,
-  client: Resend = resend
+  client?: Resend
 ): Promise<{ ok: boolean; id: string | null; error?: string }> {
   try {
-    const { data, error } = await client.emails.send({
+    const { data, error } = await (client ?? resendClient()).emails.send({
       from: payload.from ?? FROM,
       to: payload.to,
       subject: payload.subject,

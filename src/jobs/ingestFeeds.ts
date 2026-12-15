@@ -212,6 +212,16 @@ export async function runFeedIngest(opts: { sourceId?: string; now?: Date } = {}
     results.push(r);
   }
 
+  // The classifier improves over time; retire imported listings it now rejects
+  // instead of leaving them up until they expire.
+  const stale = live.filter((j) => j.source && j.externalId && !isTechRole(j.title));
+  for (const j of stale) {
+    await prisma.jobPost.updateMany({
+      where: { source: j.source, externalId: j.externalId, isClosed: false },
+      data: { isClosed: true, isActive: false },
+    });
+  }
+
   await invalidateCache("jobs:*");
   return { sources: results, created: results.reduce((a, b) => a + b.created, 0), leads: leadCount };
 }

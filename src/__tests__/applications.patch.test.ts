@@ -21,6 +21,7 @@ vi.mock("@/lib/prisma", () => ({
     },
     user: {
       update: vi.fn(),
+      findUnique: vi.fn().mockResolvedValue(null),
     },
     $transaction: vi.fn(),
   },

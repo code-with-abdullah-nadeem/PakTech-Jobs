@@ -32,22 +32,22 @@ export default function RecruiterAnalyticsPage() {
   }, []);
 
   if (loading) return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-950">
+    <div className="flex min-h-screen items-center justify-center bg-background">
       <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
     </div>
   );
 
   if (!data) return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-950">
-      <p className="text-red-400">Failed to load analytics</p>
+    <div className="flex min-h-screen items-center justify-center bg-background">
+      <p className="text-red-700 dark:text-red-300">Failed to load analytics</p>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-gray-950 px-4 sm:px-6 py-6 sm:py-8">
+    <div className="min-h-screen bg-background px-4 sm:px-6 py-6 sm:py-8">
       <div className="mb-6">
-        <h1 className="text-xl sm:text-2xl font-bold text-white">Hiring Analytics</h1>
-        <p className="mt-1 text-sm text-gray-400">Your pipeline performance at a glance</p>
+        <h1 className="text-xl sm:text-2xl font-bold text-foreground">Hiring Analytics</h1>
+        <p className="mt-1 text-sm text-muted">Your pipeline performance at a glance</p>
       </div>
 
       {/* KPI Cards — 2 cols on mobile, 4 on sm+ */}
@@ -58,17 +58,17 @@ export default function RecruiterAnalyticsPage() {
           { label: "Offers Made", value: data.funnelData.find(f => f.stage === "OFFER")?.count ?? 0 },
           { label: "Offer Rate", value: data.totalApplications > 0 ? `${Math.round(((data.funnelData.find(f => f.stage === "OFFER")?.count ?? 0) / data.totalApplications) * 100)}%` : "0%" },
         ].map(kpi => (
-          <div key={kpi.label} className="rounded-xl border border-white/10 bg-gray-900 p-3 sm:p-4">
-            <p className="text-xs text-gray-400 leading-tight">{kpi.label}</p>
-            <p className="mt-1 text-xl sm:text-2xl font-bold text-white">{kpi.value}</p>
+          <div key={kpi.label} className="rounded-xl border border-border bg-card p-3 sm:p-4">
+            <p className="text-xs text-muted leading-tight">{kpi.label}</p>
+            <p className="mt-1 text-xl sm:text-2xl font-bold text-foreground">{kpi.value}</p>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
         {/* Funnel */}
-        <div className="rounded-xl border border-white/10 bg-gray-900 p-4 sm:p-5">
-          <h2 className="mb-4 text-sm font-semibold text-white">Pipeline Funnel</h2>
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+          <h2 className="mb-4 text-sm font-semibold text-foreground">Pipeline Funnel</h2>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={data.funnelData} layout="vertical" margin={{ left: 0, right: 8 }}>
               <XAxis type="number" tick={{ fill: "#9ca3af", fontSize: 10 }} />
@@ -80,8 +80,8 @@ export default function RecruiterAnalyticsPage() {
         </div>
 
         {/* Application Trend */}
-        <div className="rounded-xl border border-white/10 bg-gray-900 p-4 sm:p-5">
-          <h2 className="mb-4 text-sm font-semibold text-white">Applications (Last 30 Days)</h2>
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+          <h2 className="mb-4 text-sm font-semibold text-foreground">Applications (Last 30 Days)</h2>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={data.applicationTrend} margin={{ left: -10, right: 8 }}>
               <XAxis dataKey="date" tick={{ fill: "#9ca3af", fontSize: 10 }} tickFormatter={d => d.slice(5)} />
@@ -93,16 +93,16 @@ export default function RecruiterAnalyticsPage() {
         </div>
 
         {/* Conversion Rates */}
-        <div className="rounded-xl border border-white/10 bg-gray-900 p-4 sm:p-5">
-          <h2 className="mb-4 text-sm font-semibold text-white">Stage Conversion Rates</h2>
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+          <h2 className="mb-4 text-sm font-semibold text-foreground">Stage Conversion Rates</h2>
           <div className="space-y-3">
             {data.conversionRates.map(cr => (
               <div key={`${cr.from}-${cr.to}`}>
-                <div className="mb-1 flex justify-between text-xs text-gray-400">
+                <div className="mb-1 flex justify-between text-xs text-muted">
                   <span className="truncate mr-2">{cr.from} → {cr.to}</span>
-                  <span className="font-medium text-white shrink-0">{cr.rate}%</span>
+                  <span className="font-medium text-foreground shrink-0">{cr.rate}%</span>
                 </div>
-                <div className="h-2 rounded-full bg-gray-800">
+                <div className="h-2 rounded-full bg-surface">
                   <div className="h-2 rounded-full bg-emerald-500 transition-all" style={{ width: `${cr.rate}%` }} />
                 </div>
               </div>
@@ -111,15 +111,15 @@ export default function RecruiterAnalyticsPage() {
         </div>
 
         {/* Top Jobs */}
-        <div className="rounded-xl border border-white/10 bg-gray-900 p-4 sm:p-5">
-          <h2 className="mb-4 text-sm font-semibold text-white">Top Jobs by Applications</h2>
+        <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+          <h2 className="mb-4 text-sm font-semibold text-foreground">Top Jobs by Applications</h2>
           <div className="space-y-2">
             {data.topJobs.length === 0 ? (
-              <p className="text-sm text-gray-500">No data yet</p>
+              <p className="text-sm text-muted">No data yet</p>
             ) : data.topJobs.map((job, i) => (
-              <div key={i} className="flex items-center justify-between rounded-lg bg-gray-800/50 px-3 py-2 gap-2">
-                <span className="truncate text-sm text-gray-300 min-w-0">{job.title}</span>
-                <span className="shrink-0 rounded-full bg-emerald-900/40 px-2 py-0.5 text-xs text-emerald-400">{job.count}</span>
+              <div key={i} className="flex items-center justify-between rounded-lg bg-surface px-3 py-2 gap-2">
+                <span className="truncate text-sm text-foreground min-w-0">{job.title}</span>
+                <span className="shrink-0 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-xs text-primary">{job.count}</span>
               </div>
             ))}
           </div>

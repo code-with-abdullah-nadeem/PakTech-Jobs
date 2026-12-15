@@ -6,57 +6,23 @@ interface LogoProps {
   variant?: "full" | "icon";
 }
 
+/**
+ * Wordmark-led logo. The mark is a flag-green tile holding a tab-stop bracket —
+ * a nod to code and to a listing's left edge — drawn, not a stock icon.
+ */
 export function Logo({ className = "", size = "md", variant = "full" }: LogoProps) {
-  const sizes = {
-    sm: { icon: 22, text: 13, gap: 7 },
-    md: { icon: 28, text: 16, gap: 9 },
-    lg: { icon: 40, text: 22, gap: 12 },
-  };
-  const s = sizes[size];
+  const s = { sm: { icon: 22, text: 15 }, md: { icon: 26, text: 18 }, lg: { icon: 36, text: 24 } }[size];
 
   return (
-    <span className={`inline-flex items-center select-none ${className}`} style={{ gap: s.gap }}>
-      {/* Icon mark — stylized rocket/arrow pointing up-right inside a rounded square */}
-      <svg
-        width={s.icon}
-        height={s.icon}
-        viewBox="0 0 32 32"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        {/* Rounded square background */}
-        <rect width="32" height="32" rx="8" fill="#10b981" />
-        {/* Bold upward arrow / growth chart line */}
-        <polyline
-          points="6,22 12,15 17,18 26,8"
-          stroke="white"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-        {/* Arrow head at top right */}
-        <polyline
-          points="21,8 26,8 26,13"
-          stroke="white"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-        {/* Small dot at bottom left — starting point */}
-        <circle cx="6" cy="22" r="2" fill="white" opacity="0.7" />
+    <span className={`inline-flex items-center gap-2 select-none ${className}`}>
+      <svg width={s.icon} height={s.icon} viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#0e4d36" />
+        <path d="M12 8h-3v16h3" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M15 12h8M15 16h6M15 20h8" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
       </svg>
-
-      {/* Wordmark */}
       {variant === "full" && (
-        <span
-          style={{ fontSize: s.text, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}
-        >
-          <span className="text-emerald-500">Pak</span>
-          <span className="text-foreground">Tech</span>
-          <span className="text-foreground opacity-60" style={{ fontWeight: 500 }}>Jobs</span>
+        <span className="text-foreground" style={{ fontSize: s.text, fontWeight: 650, letterSpacing: "-0.03em", lineHeight: 1 }}>
+          PakTechJobs
         </span>
       )}
     </span>

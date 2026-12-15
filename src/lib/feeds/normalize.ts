@@ -139,7 +139,7 @@ const TECH_TITLE = new RegExp(
   "i"
 );
 
-const NON_TECH_TITLE = /\b(inside sales|sales (executive|representative|associate|manager|contractor|development)|business development|account (executive|manager)|marketing (manager|specialist|executive)|telesales|customer (service|support) (representative|agent)|chat (specialist|agent)|driver|accountant|recruiter|cashier|nurse|teacher)\b/i;
+const NON_TECH_TITLE = /\b(inside sales|sales (executive|representative|associate|manager|contractor|development)|business development|account (executive|manager)|marketing (manager|specialist|executive)|telesales|customer (service|support) (representative|agent)|chat (specialist|agent)|(?<!device |kernel |linux )driver(?! (engineer|developer))|accountant|recruiter|cashier|nurse|teacher|(video|ad|content|copy|photo)\s+editor|ugc|video (producer|creator)|content (writer|creator))\b/i;
 
 export function isTechRole(title: string): boolean {
   if (NON_TECH_TITLE.test(title)) return false;

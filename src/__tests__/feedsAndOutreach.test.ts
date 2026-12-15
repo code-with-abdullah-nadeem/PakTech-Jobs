@@ -48,6 +48,10 @@ describe("classification", () => {
   it("keeps tech titles and drops sales/support", () => {
     expect(isTechRole("Senior Backend Engineer")).toBe(true);
     expect(isTechRole("React Developer")).toBe(true);
+    expect(isTechRole("AI Video Editor (Generative AI)")).toBe(false);
+    expect(isTechRole("AI UGC Ad Editor")).toBe(false);
+    expect(isTechRole("Delivery Driver")).toBe(false);
+    expect(isTechRole("Linux Driver Engineer")).toBe(true);
     expect(isTechRole("Inside Sales Contractor")).toBe(false);
     expect(isTechRole("Account Executive, Mid-Market")).toBe(false);
     expect(isTechRole("Community Opportunity Lead")).toBe(false);

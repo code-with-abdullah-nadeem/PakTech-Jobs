@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 type Role = "APPLICANT" | "RECRUITER";
@@ -15,6 +15,15 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+
+  // Links from "Post a job", pricing and employer outreach arrive as
+  // /register?role=recruiter&company=Acme — start on the employer form.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("role")?.toLowerCase() === "recruiter") setRole("RECRUITER");
+    const company = params.get("company")?.trim();
+    if (company) setCompanyName(company.slice(0, 120));
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

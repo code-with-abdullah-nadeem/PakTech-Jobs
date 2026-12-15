@@ -24,12 +24,9 @@ ADD COLUMN     "paidAt" TIMESTAMP(3);
 -- CreateIndex
 CREATE UNIQUE INDEX "PromotionRequest_invoiceRef_key" ON "PromotionRequest"("invoiceRef");
 
--- The one-open-request-per-job guard must also cover INVOICED, otherwise a
--- recruiter could raise a second request while an invoice is outstanding.
-DROP INDEX IF EXISTS "PromotionRequest_one_pending_per_job";
-CREATE UNIQUE INDEX "PromotionRequest_one_open_per_job"
-    ON "PromotionRequest"("jobPostId")
-    WHERE "status" IN ('PENDING', 'INVOICED');
+-- The partial index that uses the new INVOICED value lives in the next
+-- migration: Postgres refuses to use an enum value in the same transaction
+-- that added it (error 55P04), and Prisma runs each migration in one.
 
 -- CreateTable
 CREATE TABLE "PlanEnquiry" (

@@ -135,7 +135,7 @@ export async function POST(req: NextRequest) {
           ? `<blockquote style="margin:16px 0 0;padding:10px 14px;border-left:3px solid #0a66c2;background:#f4f7fb;font-size:13px">${escapeHtml(note)}</blockquote>`
           : ""
       }
-      ${adminCta("/admin", "Open admin panel")}
+      ${adminCta("/admin?tab=plans", "Review in admin panel")}
     `),
   });
 

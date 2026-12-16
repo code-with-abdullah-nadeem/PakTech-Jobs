@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ApplicationDetailPanel from "@/components/ApplicationDetailPanel";
 import DedicatedSupportWidget from "@/components/DedicatedSupportWidget";
+import PlanCard from "@/components/PlanCard";
 import type { EmployerTier } from "@/lib/enterpriseTier";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -352,6 +353,8 @@ export default function RecruiterDashboardPage() {
   // Enterprise tier profile
   const [userTier, setUserTier] = useState<EmployerTier>("FREE");
   const [accountManagerName, setAccountManagerName] = useState<string | null>(null);
+  const [subscriptionExpiry, setSubscriptionExpiry] = useState<string | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
 
   // Error toast
   const [toastError, setToastError] = useState<string | null>(null);
@@ -406,6 +409,8 @@ export default function RecruiterDashboardPage() {
         if (data) {
           setUserTier(data.tier ?? "FREE");
           setAccountManagerName(data.accountManagerName ?? null);
+          setSubscriptionExpiry(data.subscriptionExpiry ?? null);
+          setProfileLoaded(true);
         }
       })
       .catch(() => {/* non-critical — widget simply won't show */});
@@ -656,6 +661,9 @@ export default function RecruiterDashboardPage() {
             </div>
           ))}
         </div>
+
+        {/* Plan and upgrade requests (waits for the profile so paid plans never flash as Free) */}
+        {profileLoaded && <PlanCard tier={userTier} subscriptionExpiry={subscriptionExpiry} />}
 
         {/* Nav links row — scrollable on mobile */}
         <div className="flex gap-2 overflow-x-auto webkit-removed pb-1">

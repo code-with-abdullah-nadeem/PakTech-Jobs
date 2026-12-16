@@ -20,7 +20,7 @@ function deps(files: Record<string, Uint8Array | number>): CvDeps & { saved: Rec
       const id = String(url).split("/").pop()!;
       const f = files[id];
       if (typeof f === "number") return new Response("no", { status: f });
-      return new Response(f, { status: 200 });
+      return new Response(f as BodyInit, { status: 200 });
     }) as unknown as typeof fetch,
     save: vi.fn(async (id: string, text: string) => { saved[id] = text; }),
     extract: extractResumeText,

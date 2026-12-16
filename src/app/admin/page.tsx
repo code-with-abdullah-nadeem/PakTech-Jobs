@@ -1,5 +1,6 @@
 "use client";
 
+import PlansTab from "./PlansTab";
 import { useEffect, useState } from "react";
 import { FeedsTab, OutreachTab, RevenueTab } from "./GrowthTabs";
 import { sourceName } from "@/lib/jobDisplay";
@@ -55,16 +56,6 @@ interface AdminJob {
   _count: { applications: number };
 }
 
-interface EnterpriseEmployer {
-  id: string;
-  name: string;
-  companyName: string | null;
-  subscriptionExpiry: string | null;
-  maxRecruiterSeats: number;
-  accountManagerName: string | null;
-  hasCvAccess: boolean;
-}
-
 interface PromotionRequestRow {
   id: string;
   status: "PENDING" | "INVOICED" | "APPROVED" | "DECLINED";
@@ -115,7 +106,7 @@ interface EmailLogResponse {
   rows: EmailLogRow[];
 }
 
-type Tab = "pending" | "recruiters" | "seekers" | "jobs" | "revenue" | "feeds" | "outreach" | "enterprise" | "emails";
+type Tab = "pending" | "recruiters" | "seekers" | "jobs" | "revenue" | "feeds" | "outreach" | "plans" | "emails";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -766,185 +757,6 @@ function JobsTab({ jobs, setJobs, requests, setRequests, focusJobId }: {
   );
 }
 
-// ─── Enterprise Tab ───────────────────────────────────────────────────────────
-
-function EnterpriseTab() {
-  const [employers, setEmployers] = useState<EnterpriseEmployer[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  // Activation form state
-  const [employerId, setEmployerId] = useState("");
-  const [durationMonths, setDurationMonths] = useState("");
-  const [seats, setSeats] = useState("");
-  const [accountManagerName, setAccountManagerName] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [successMsg, setSuccessMsg] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
-
-  useEffect(() => {
-    fetch("/api/admin/enterprise/employers")
-      .then(r => r.json())
-      .then(setEmployers)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  async function handleActivate(e: React.FormEvent) {
-    e.preventDefault();
-    setSubmitting(true);
-    setSuccessMsg("");
-    setErrorMsg("");
-    try {
-      const res = await fetch("/api/admin/enterprise/activate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          employerId: employerId.trim(),
-          durationMonths: Number(durationMonths),
-          seats: Number(seats),
-          accountManagerName: accountManagerName.trim() || undefined,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setErrorMsg(data.error ?? "Activation failed");
-      } else {
-        setSuccessMsg(`Enterprise activated for employer ${data.id}`);
-        // Refresh the employer list
-        fetch("/api/admin/enterprise/employers")
-          .then(r => r.json())
-          .then(setEmployers)
-          .catch(() => {});
-        // Reset form
-        setEmployerId("");
-        setDurationMonths("");
-        setSeats("");
-        setAccountManagerName("");
-      }
-    } catch {
-      setErrorMsg("Network error");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <div className="space-y-8">
-      {/* Enterprise Employers Table */}
-      <div>
-        <h2 className="text-lg font-semibold text-foreground mb-4">Enterprise Employers</h2>
-        {loading ? (
-          <div className="flex items-center justify-center py-10">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="w-full text-sm">
-              <thead className="bg-surface text-muted text-xs ">
-                <tr>
-                  <th className="px-4 py-3 text-left">Name</th>
-                  <th className="px-4 py-3 text-left">Company</th>
-                  <th className="px-4 py-3 text-left">Expiry</th>
-                  <th className="px-4 py-3 text-left">Seats</th>
-                  <th className="px-4 py-3 text-left">Account Manager</th>
-                  <th className="px-4 py-3 text-left">CV Access</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-rule">
-                {employers.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-muted">
-                      No enterprise employers yet
-                    </td>
-                  </tr>
-                ) : employers.map(emp => (
-                  <tr key={emp.id} className="hover:bg-surface transition-colors">
-                    <td className="px-4 py-3 font-medium text-foreground">{emp.name}</td>
-                    <td className="px-4 py-3 text-muted">{emp.companyName ?? "—"}</td>
-                    <td className="px-4 py-3 text-muted">
-                      {emp.subscriptionExpiry
-                        ? new Date(emp.subscriptionExpiry).toLocaleDateString("en-PK", { year: "numeric", month: "short", day: "numeric" })
-                        : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-muted">{emp.maxRecruiterSeats}</td>
-                    <td className="px-4 py-3 text-muted">{emp.accountManagerName ?? "—"}</td>
-                    <td className="px-4 py-3">
-                      {emp.hasCvAccess
-                        ? <span className="text-xs bg-emerald-500/10 text-emerald-500 px-2 py-0.5 rounded-full">Yes</span>
-                        : <span className="text-xs bg-gray-500/10 text-muted px-2 py-0.5 rounded-full">No</span>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Activation Form */}
-      <div className="rounded-xl border border-border bg-card p-6">
-        <h2 className="text-lg font-semibold text-foreground mb-4">Activate Enterprise Package</h2>
-        <form onSubmit={handleActivate} className="space-y-4 max-w-md">
-          <div>
-            <label className="block text-xs text-muted mb-1">Employer ID</label>
-            <input
-              required
-              value={employerId}
-              onChange={e => setEmployerId(e.target.value)}
-              placeholder="cuid..."
-              className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-foreground text-sm placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-muted mb-1">Duration (months, 1–60)</label>
-            <input
-              required
-              type="number"
-              min={1}
-              max={60}
-              value={durationMonths}
-              onChange={e => setDurationMonths(e.target.value)}
-              placeholder="12"
-              className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-foreground text-sm placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-muted mb-1">Recruiter Seats (1–50)</label>
-            <input
-              required
-              type="number"
-              min={1}
-              max={50}
-              value={seats}
-              onChange={e => setSeats(e.target.value)}
-              placeholder="5"
-              className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-foreground text-sm placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-muted mb-1">Account Manager Name (optional)</label>
-            <input
-              value={accountManagerName}
-              onChange={e => setAccountManagerName(e.target.value)}
-              placeholder="e.g. Ali Hassan"
-              className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-foreground text-sm placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="px-5 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {submitting ? "Activating…" : "Activate Enterprise"}
-          </button>
-          {successMsg && <p className="text-sm text-emerald-700 dark:text-emerald-300">{successMsg}</p>}
-          {errorMsg && <p className="text-sm text-red-700 dark:text-red-300">{errorMsg}</p>}
-        </form>
-      </div>
-    </div>
-  );
-}
-
 // ─── Emails Tab ───────────────────────────────────────────────────────────────
 
 const CAMPAIGN_LABEL: Record<string, string> = {
@@ -1159,7 +971,8 @@ export default function AdminPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get("tab") as Tab | null;
-    if (tab && ["pending", "recruiters", "seekers", "jobs", "revenue", "feeds", "outreach", "enterprise", "emails"].includes(tab)) setActiveTab(tab);
+    if (tab && ["pending", "recruiters", "seekers", "jobs", "revenue", "feeds", "outreach", "plans", "emails"].includes(tab)) setActiveTab(tab);
+    else if ((tab as string) === "enterprise") setActiveTab("plans");
     const job = params.get("job");
     if (job) {
       setActiveTab("jobs");
@@ -1179,7 +992,7 @@ export default function AdminPage() {
     { key: "revenue", label: "Revenue" },
     { key: "feeds", label: "Feeds" },
     { key: "outreach", label: "Outreach" },
-    { key: "enterprise", label: "Enterprise" },
+    { key: "plans", label: "Plans" },
     { key: "emails", label: "Emails" },
   ];
 
@@ -1236,7 +1049,7 @@ export default function AdminPage() {
             {activeTab === "revenue" && <RevenueTab onOpenJob={(id) => { setFocusJobId(id); setActiveTab("jobs"); }} />}
             {activeTab === "feeds" && <FeedsTab />}
             {activeTab === "outreach" && <OutreachTab />}
-            {activeTab === "enterprise" && <EnterpriseTab />}
+            {activeTab === "plans" && <PlansTab />}
             {activeTab === "emails" && <EmailsTab />}
           </>
         )}

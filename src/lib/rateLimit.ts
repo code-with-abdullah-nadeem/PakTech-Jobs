@@ -104,6 +104,8 @@ export const RATE_LIMITS = {
   apply: { prefix: "apply", limit: 20, windowSeconds: 3600, message: "Too many applications submitted. Try again later." },
   /** AI endpoints: 10 per hour per user */
   ai: { prefix: "ai", limit: 10, windowSeconds: 3600, message: "AI usage limit reached. Try again in an hour." },
+  /** Resume file reading: 30 uploads per hour per user or IP */
+  resumeExtract: { prefix: "resumex", limit: 30, windowSeconds: 3600, message: "Too many uploads. Try again later." },
   /** Messaging: 60 per minute per user */
   messaging: { prefix: "msg", limit: 60, windowSeconds: 60, message: "Sending too fast. Slow down." },
   /** Job posting: 10 per hour per recruiter */

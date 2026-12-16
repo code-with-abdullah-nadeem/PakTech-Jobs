@@ -41,7 +41,7 @@ export default function PrivacyPolicyPage() {
           <h2 className="text-xl font-bold mb-3">3. How We Use Your Information</h2>
           <ul className="list-disc ml-5 space-y-1.5 text-muted">
             <li>To provide, maintain, and improve our website and tools</li>
-            <li>To analyze resume text using AI (Google Gemini) for the Resume Strength Checker — your resume text is sent to Google&apos;s AI API for analysis and is not stored permanently on our servers</li>
+            <li>To analyze resume text using AI (Groq) for the Resume Strength Checker — your resume text is sent to Groq&apos;s AI API for analysis and is not stored permanently on our servers</li>
             <li>To send you newsletters, career updates, or promotional materials (with your consent)</li>
             <li>To analyze website traffic and usage patterns using Google Analytics</li>
             <li>To display personalized advertisements through Google AdSense</li>
@@ -55,7 +55,7 @@ export default function PrivacyPolicyPage() {
           <ul className="list-disc ml-5 space-y-1.5 text-muted">
             <li><strong>Google Analytics</strong> — for traffic analysis and user behavior tracking</li>
             <li><strong>Google AdSense</strong> — for displaying advertisements on our site</li>
-            <li><strong>Google Gemini AI</strong> — for analyzing resume text in our Resume Strength Checker tool</li>
+            <li><strong>Groq AI</strong> — for analyzing resume text in our Resume Strength Checker tool</li>
             <li><strong>Vercel</strong> — for hosting and serving our website</li>
             <li><strong>Cloudflare</strong> — for CDN, DNS, and security services</li>
           </ul>

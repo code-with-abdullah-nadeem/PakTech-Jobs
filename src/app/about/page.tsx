@@ -15,7 +15,7 @@ const offerings = [
   { icon: "🎓", title: "Courses", desc: "Curated tech courses with links to Coursera, Udemy, and in-person training options for MERN, AI/ML, DevOps, and more." },
 ];
 
-const techStack = ["Next.js", "React", "TypeScript", "Tailwind CSS", "GSAP", "Google Gemini AI", "Vercel", "PostgreSQL", "Redis", "Socket.io"];
+const techStack = ["Next.js", "React", "TypeScript", "Tailwind CSS", "GSAP", "Groq AI", "Vercel", "PostgreSQL", "Redis", "Socket.io"];
 
 export default function AboutPage() {
   const containerRef = useRef<HTMLDivElement>(null);

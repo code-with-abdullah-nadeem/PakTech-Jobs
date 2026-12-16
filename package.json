@@ -20,6 +20,7 @@
     "cloudinary": "^2.9.0",
     "gsap": "^3.14.2",
     "ioredis": "^5.10.1",
+    "mammoth": "^1.13.1",
     "nanoid": "^5.1.7",
     "next": "16.1.6",
     "next-auth": "^5.0.0-beta.30",
@@ -30,6 +31,7 @@
     "resend": "^6.10.0",
     "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3",
+    "unpdf": "^3.1.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
@@ -43,6 +45,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
     "fast-check": "^4.6.0",
+    "jszip": "^3.10.2",
     "prisma": "^5.22.0",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { readResumeFile, RESUME_ACCEPT } from "@/lib/resume/uploadResume";
 
 type Tab = "generate" | "rank" | "match";
 
@@ -15,7 +16,7 @@ interface Match {
 const TABS: { id: Tab; label: string; blurb: string }[] = [
   { id: "generate", label: "Write a job description", blurb: "Give a title and a few skills; get a full description to edit and post." },
   { id: "rank", label: "Rank applicants", blurb: "Order the new applicants on one of your jobs by fit, with a reason for each." },
-  { id: "match", label: "Check a resume", blurb: "Paste any resume to see how well it fits one of your jobs." },
+  { id: "match", label: "Check a resume", blurb: "Upload or paste any resume to see how well it fits one of your jobs." },
 ];
 
 /** POST JSON and return the body, or throw with the server's message. */
@@ -87,6 +88,7 @@ export default function RecruiterAIToolsPage() {
   const [resume, setResume] = useState("");
   const [match, setMatch] = useState<Match | null>(null);
   const [matchBusy, setMatchBusy] = useState(false);
+  const [fileBusy, setFileBusy] = useState(false);
   const [matchError, setMatchError] = useState("");
 
   useEffect(() => {
@@ -119,13 +121,30 @@ export default function RecruiterAIToolsPage() {
     e.preventDefault();
     setRankBusy(true); setRankError(""); setRankings(null); setRankNote("");
     try {
-      const d = await postJson<{ rankings: Ranking[]; message?: string }>("/api/ai/rank-candidates", { jobPostId: rankJob });
+      const d = await postJson<{ rankings: Ranking[]; message?: string; cvsRead?: number }>("/api/ai/rank-candidates", { jobPostId: rankJob });
       setRankings(d.rankings);
-      setRankNote(d.message ?? "");
+      const cvNote = d.rankings.length > 0
+        ? `Used ${d.cvsRead ?? 0} of ${d.rankings.length} applicants' uploaded CVs; the rest are ranked on their profile and cover letter.`
+        : "";
+      setRankNote([d.message, cvNote].filter(Boolean).join(" "));
     } catch (err) {
       setRankError((err as Error).message);
     } finally {
       setRankBusy(false);
+    }
+  }
+
+  async function uploadResume(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setFileBusy(true); setMatchError(""); setMatch(null);
+    try {
+      setResume(await readResumeFile(file));
+    } catch (err) {
+      setMatchError((err as Error).message);
+    } finally {
+      setFileBusy(false);
     }
   }
 
@@ -214,7 +233,7 @@ export default function RecruiterAIToolsPage() {
             <label className="block text-[14px] font-medium" htmlFor="rank-job">Job</label>
             <JobSelect id="rank-job" jobs={jobs} value={rankJob} onChange={setRankJob} />
             <p className="text-[13px] text-muted">Ranks applicants you haven&apos;t moved past &quot;Viewed&quot; yet.</p>
-            <button className="btn btn-primary" disabled={rankBusy || !rankJob}>{rankBusy ? "Ranking…" : "Rank applicants"}</button>
+            <button className="btn btn-primary" disabled={rankBusy || !rankJob}>{rankBusy ? "Reading CVs and ranking…" : "Rank applicants"}</button>
           </form>
           <ErrorNote text={rankError} />
           {rankings && (
@@ -251,10 +270,22 @@ export default function RecruiterAIToolsPage() {
               <label className="block text-[14px] font-medium" htmlFor="match-job">Job</label>
               <div className="mt-1"><JobSelect id="match-job" jobs={jobs} value={matchJob} onChange={setMatchJob} /></div>
             </div>
+            <div>
+              <label className="block text-[14px] font-medium" htmlFor="resume-file">Resume file</label>
+              <input
+                id="resume-file"
+                type="file"
+                accept={RESUME_ACCEPT}
+                disabled={fileBusy}
+                onChange={uploadResume}
+                className="mt-1 block w-full text-[14px] file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:font-medium file:text-primary"
+              />
+              <p className="mt-1 text-[13px] text-muted">{fileBusy ? "Reading the file…" : "PDF, DOCX or TXT, up to 5 MB. Or paste the text below."}</p>
+            </div>
             <label className="block text-[14px] font-medium" htmlFor="resume">Resume text</label>
-            <textarea id="resume" rows={10} className="field py-3 text-[14px]" value={resume} onChange={(e) => setResume(e.target.value)} placeholder="Paste the resume here" />
+            <textarea id="resume" rows={10} className="field py-3 text-[14px]" value={resume} onChange={(e) => setResume(e.target.value)} placeholder="Paste the resume here, or upload a file above" />
             <p className="text-[13px] text-muted">{resume.trim().length < 50 ? `At least 50 characters (${resume.trim().length} so far).` : `${resume.trim().length.toLocaleString()} characters.`}</p>
-            <button className="btn btn-primary" disabled={matchBusy || !matchJob || resume.trim().length < 50}>{matchBusy ? "Checking…" : "Check fit"}</button>
+            <button className="btn btn-primary" disabled={matchBusy || fileBusy || !matchJob || resume.trim().length < 50}>{matchBusy ? "Checking…" : "Check fit"}</button>
           </form>
           <ErrorNote text={matchError} />
           {match && (

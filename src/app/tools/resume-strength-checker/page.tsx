@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { readResumeFile, RESUME_ACCEPT } from "@/lib/resume/uploadResume";
 import Link from "next/link";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
@@ -117,6 +118,7 @@ export default function ResumeStrengthChecker() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [resumeText, setResumeText] = useState<string>("");
   const [fileName, setFileName] = useState<string>("");
+  const [fileReading, setFileReading] = useState(false);
   const [quickChecks, setQuickChecks] = useState<QuickCheck[] | null>(null);
   const [aiAnalysis, setAiAnalysis] = useState<AIAnalysis | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
@@ -142,51 +144,23 @@ export default function ResumeStrengthChecker() {
       );
   }, { scope: containerRef });
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = ""; // let the same file be chosen again after an error
     if (!file) return;
 
     setFileName(file.name);
-
-    if (file.type === "text/plain" || file.name.endsWith(".txt")) {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        setResumeText(ev.target?.result as string || "");
-      };
-      reader.readAsText(file);
-    } else if (file.type === "application/pdf" || file.name.endsWith(".pdf")) {
-      // For PDF, we'll read as text (basic extraction)
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
-        const buffer = ev.target?.result as ArrayBuffer;
-        // Basic PDF text extraction (look for text between parentheses in the PDF stream)
-        const bytes = new Uint8Array(buffer);
-        let text = "";
-        const decoder = new TextDecoder("utf-8", { fatal: false });
-        const rawText = decoder.decode(bytes);
-        
-        // Extract text between BT and ET markers, and parenthesized strings
-        const textMatches = rawText.match(/\(([^)]+)\)/g);
-        if (textMatches) {
-          text = textMatches
-            .map((m) => m.slice(1, -1))
-            .filter((t) => t.length > 1 && !/^[\x00-\x1f]+$/.test(t))
-            .join(" ");
-        }
-
-        if (text.trim().length < 50) {
-          setResumeText("");
-          setAiError(
-            "Could not extract text from this PDF. Please copy and paste your resume text directly."
-          );
-        } else {
-          setResumeText(text);
-          setAiError(null);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    } else {
-      setAiError("Please upload a .txt or .pdf file, or paste your resume text directly.");
+    setAiError(null);
+    setFileReading(true);
+    try {
+      setResumeText(await readResumeFile(file));
+      setQuickChecks(null);
+      setAiAnalysis(null);
+    } catch (err) {
+      setResumeText("");
+      setAiError(err instanceof Error ? err.message : "Couldn't read that file. Paste your resume text instead.");
+    } finally {
+      setFileReading(false);
     }
   };
 
@@ -253,12 +227,13 @@ export default function ResumeStrengthChecker() {
       <div className="resume-form p-6 sm:p-8 rounded-2xl border border-border dark:border-border-dark bg-card dark:bg-card-dark mb-8">
         {/* File Upload */}
         <div className="mb-6">
-          <label className="block text-sm font-medium mb-2">Upload Resume (.txt or .pdf)</label>
+          <label className="block text-sm font-medium mb-2">Upload Resume (PDF, DOCX or TXT, max 5 MB)</label>
           <div className="relative">
             <input
               type="file"
-              accept=".txt,.pdf"
+              accept={RESUME_ACCEPT}
               onChange={handleFileUpload}
+              disabled={fileReading}
               className="hidden"
               id="resume-upload"
             />
@@ -268,7 +243,7 @@ export default function ResumeStrengthChecker() {
             >
               <span className="text-2xl">📎</span>
               <span className="text-sm">
-                {fileName ? fileName : "Click to upload resume file…"}
+                {fileReading ? `Reading ${fileName}…` : fileName ? fileName : "Click to upload resume file…"}
               </span>
             </label>
           </div>
@@ -295,14 +270,14 @@ export default function ResumeStrengthChecker() {
         <div className="flex flex-col sm:flex-row gap-3">
           <button
             onClick={handleQuickCheck}
-            disabled={resumeText.trim().length < 20}
+            disabled={resumeText.trim().length < 20 || fileReading}
             className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             ⚡ Quick Check
           </button>
           <button
             onClick={handleAIAnalysis}
-            disabled={resumeText.trim().length < 50 || aiLoading}
+            disabled={resumeText.trim().length < 50 || aiLoading || fileReading}
             className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 text-foreground font-semibold rounded-xl transition-all duration-200 shadow-lg shadow-primary/25 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {aiLoading ? (
@@ -311,7 +286,7 @@ export default function ResumeStrengthChecker() {
                 Analyzing with AI…
               </>
             ) : (
-              <>🤖 AI Deep Analysis (Gemini)</>
+              <>🤖 AI Deep Analysis</>
             )}
           </button>
         </div>
@@ -470,7 +445,7 @@ export default function ResumeStrengthChecker() {
       <div className="prose prose-gray dark:prose-invert max-w-none">
         <h2 className="text-xl font-bold mb-3">About This Tool</h2>
         <p className="text-muted leading-relaxed">
-          Your resume is your first impression on potential employers. Our AI-powered resume strength checker uses Google Gemini to analyze your resume content for essential elements that tech recruiters look for — including relevant keywords, action verbs, proper sections, quantified achievements, and optimal length. Get actionable suggestions across 4 key areas: strengths, weaknesses, improvements, and an overall report to increase your chances of landing interviews at top tech companies in Pakistan.
+          Your resume is your first impression on potential employers. Our AI-powered resume strength checker uses AI to analyze your resume content for essential elements that tech recruiters look for — including relevant keywords, action verbs, proper sections, quantified achievements, and optimal length. Get actionable suggestions across 4 key areas: strengths, weaknesses, improvements, and an overall report to increase your chances of landing interviews at top tech companies in Pakistan.
         </p>
       </div>
     </div>

@@ -265,6 +265,10 @@ model Application {
   coverLetter        String?
   cvPublicId         String?
   cvFileName         String?
+  /// Text read from the uploaded CV for AI ranking; "" when the file couldn't be read.
+  cvText             String?
+  /// When cvText was read; null means not tried yet.
+  cvTextAt           DateTime?
   submittedAt     DateTime         @default(now())
   firstSeenAt     DateTime?
   firstActionAt   DateTime?

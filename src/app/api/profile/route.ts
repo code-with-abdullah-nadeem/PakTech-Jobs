@@ -39,6 +39,7 @@ export async function GET() {
       // Enterprise tier fields
       tier: true,
       accountManagerName: true,
+      subscriptionExpiry: true,
     },
   });
 

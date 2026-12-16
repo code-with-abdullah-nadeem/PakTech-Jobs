@@ -97,7 +97,9 @@ export default async function PricingPage() {
           </div>
         </dl>
         <p className="mt-6 text-[15px] text-muted">
-          Ask from your recruiter dashboard and we reply within one working day, or email{" "}
+          Ask from{" "}
+          <Link href="/recruiter/dashboard#plan" className="font-medium text-foreground underline">your recruiter dashboard</Link>{" "}
+          and we reply within one working day, or email{" "}
           <a href="mailto:paktechhjobs@gmail.com" className="font-medium text-foreground underline">paktechhjobs@gmail.com</a>.
         </p>
       </section>

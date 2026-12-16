@@ -71,6 +71,9 @@
   --muted: #5c6672;
   --border: #e2e5e9;
   --rule: #edeff2;
+  /* Form fields: border clears 3:1 against card and page (WCAG 1.4.11). */
+  --field-bg: #ffffff;
+  --field-border: #7d8791;
   color-scheme: light;
 }
 
@@ -90,6 +93,8 @@
   --muted: #98a2ad;
   --border: #262c31;
   --rule: #1e2327;
+  --field-bg: #0f1214;
+  --field-border: #66707b;
   color-scheme: dark;
 }
 
@@ -109,6 +114,8 @@
     --muted: #98a2ad;
     --border: #262c31;
     --rule: #1e2327;
+    --field-bg: #0f1214;
+    --field-border: #66707b;
     color-scheme: dark;
   }
 }
@@ -193,19 +200,45 @@ body {
     width: 100%;
     height: 2.75rem;
     padding: 0 0.875rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--field-border);
     border-radius: 8px;
-    background: var(--card);
+    background: var(--field-bg);
     color: var(--foreground);
-    font-size: 0.9375rem;
+    /* 16px keeps text easy to read and stops iOS zooming into the field. */
+    font-size: 1rem;
+    line-height: 1.5;
   }
   .field::placeholder {
     color: var(--muted);
+    opacity: 1;
+  }
+  .field:hover:not(:focus):not(:disabled) {
+    border-color: var(--foreground);
   }
   .field:focus {
     outline: none;
     border-color: var(--primary);
     box-shadow: 0 0 0 3px var(--primary-tint);
+  }
+  .field:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  .field[aria-invalid="true"],
+  .field.field-error {
+    border-color: var(--danger);
+  }
+  /* Browser autofill paints its own pale background; keep the theme's colours. */
+  .field:-webkit-autofill,
+  .field:-webkit-autofill:hover,
+  .field:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--foreground);
+    caret-color: var(--foreground);
+    box-shadow: 0 0 0 1000px var(--field-bg) inset;
+    transition: background-color 9999s ease-out 0s;
+  }
+  .field:-webkit-autofill:focus {
+    box-shadow: 0 0 0 1000px var(--field-bg) inset, 0 0 0 3px var(--primary-tint);
   }
   textarea.field {
     height: auto;

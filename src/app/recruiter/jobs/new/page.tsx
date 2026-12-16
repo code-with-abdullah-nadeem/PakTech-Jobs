@@ -243,15 +243,15 @@ export default function NewJobPage() {
   // ── Render ───────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen bg-gray-50 py-10 px-4">
+    <div className="min-h-screen bg-background py-10 px-4">
       <div className="max-w-2xl mx-auto">
-        <h1 className="text-2xl font-bold text-gray-900 mb-1">Post a New Job</h1>
-        <p className="text-sm text-gray-500 mb-8">
+        <h1 className="text-2xl font-bold text-foreground mb-1">Post a New Job</h1>
+        <p className="text-[15px] text-muted mb-8">
           Fill in all required fields to publish your listing.
         </p>
 
         {errors.general && (
-          <div className="mb-6 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+          <div role="alert" className="mb-6 rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-[15px] text-danger">
             {errors.general}
           </div>
         )}
@@ -283,7 +283,7 @@ export default function NewJobPage() {
               </button>
               <span className="text-[13px] text-muted">Uses the title, skills, level and city above. Read and edit it before publishing.</span>
             </div>
-            {draftError && <p role="alert" className="mt-2 text-[13px] text-red-700 dark:text-red-300">{draftError}</p>}
+            {draftError && <p role="alert" className="mt-2 text-[13px] text-danger">{draftError}</p>}
           </Field>
 
           {/* Skills tag input */}
@@ -390,11 +390,11 @@ export default function NewJobPage() {
 
           {/* Required application fields */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-[15px] font-medium text-foreground mb-2">
               Required Application Fields
-              <span className="ml-1 text-xs text-gray-400 font-normal">(what applicants must fill in)</span>
+              <span className="ml-1 text-[13px] text-muted font-normal">(what applicants must fill in)</span>
             </label>
-            <div className="rounded-lg border border-gray-300 bg-white p-3 space-y-2">
+            <div className="rounded-lg border border-border bg-card p-3 space-y-2">
               {[
                 { key: "name", label: "Full Name", locked: true },
                 { key: "email", label: "Email Address", locked: true },
@@ -403,7 +403,7 @@ export default function NewJobPage() {
                 { key: "coverLetter", label: "Cover Letter", locked: false },
                 { key: "cv", label: "CV / Resume Upload", locked: false },
               ].map(field => (
-                <label key={field.key} className={`flex items-center gap-2.5 text-sm ${field.locked ? "opacity-60" : "cursor-pointer"}`}>
+                <label key={field.key} className={`flex items-center gap-2.5 text-[15px] ${field.locked ? "opacity-60" : "cursor-pointer"}`}>
                   <input
                     type="checkbox"
                     checked={requiredFields.includes(field.key)}
@@ -414,17 +414,17 @@ export default function NewJobPage() {
                         e.target.checked ? [...prev, field.key] : prev.filter(f => f !== field.key)
                       );
                     }}
-                    className="accent-emerald-600 h-4 w-4"
+                    className="accent-primary h-4 w-4"
                   />
-                  <span className="text-gray-700">{field.label}</span>
-                  {field.locked && <span className="text-xs text-gray-400">(always required)</span>}
+                  <span className="text-foreground">{field.label}</span>
+                  {field.locked && <span className="text-[13px] text-muted">(always required)</span>}
                 </label>
               ))}
             </div>
           </div>
 
           {/* Premium Listing toggle */}
-          <div className="rounded-lg border border-gray-300 bg-white p-3">
+          <div className="rounded-lg border border-border bg-card p-3">
             <PremiumListingToggle
               tier={userTier}
               value={isPremium}
@@ -437,14 +437,14 @@ export default function NewJobPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="px-6 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="btn btn-primary h-11 px-6 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? "Publishing…" : "Publish Job Post"}
             </button>
             <button
               type="button"
               onClick={() => router.back()}
-              className="px-6 py-2.5 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 transition-colors"
+              className="btn btn-quiet h-11 px-6"
             >
               Cancel
             </button>
@@ -458,11 +458,8 @@ export default function NewJobPage() {
 // ── Shared sub-components ─────────────────────────────────────────────────────
 
 function inputCls(hasError: boolean) {
-  return [
-    "w-full rounded-lg border px-3 py-2 text-sm text-gray-900 bg-white",
-    "focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent",
-    hasError ? "border-red-400" : "border-gray-300",
-  ].join(" ");
+  // Shared themed field style (globals.css): readable in light and dark mode.
+  return hasError ? "field field-error" : "field";
 }
 
 function Field({
@@ -480,13 +477,13 @@ function Field({
 }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
+      <label className="block text-[15px] font-medium text-foreground mb-1">
         {label}
-        {required && <span className="text-red-500 ml-0.5">*</span>}
-        {hint && <span className="ml-1 text-xs text-gray-400 font-normal">({hint})</span>}
+        {required && <span className="text-danger ml-0.5">*</span>}
+        {hint && <span className="ml-1 text-[13px] text-muted font-normal">({hint})</span>}
       </label>
       {children}
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-1 text-[13px] text-danger">{error}</p>}
     </div>
   );
 }
@@ -515,21 +512,21 @@ function TagInput({
   return (
     <div
       className={[
-        "flex flex-wrap gap-1.5 rounded-lg border px-3 py-2 bg-white min-h-[42px]",
-        "focus-within:ring-2 focus-within:ring-emerald-500 focus-within:border-transparent",
-        hasError ? "border-red-400" : "border-gray-300",
+        "flex flex-wrap items-center gap-1.5 rounded-lg border px-3 py-1.5 bg-(--field-bg) min-h-[2.75rem]",
+        "focus-within:border-primary focus-within:shadow-[0_0_0_3px_var(--primary-tint)]",
+        hasError ? "border-danger" : "border-(--field-border)",
       ].join(" ")}
     >
       {tags.map((tag) => (
         <span
           key={tag}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-medium"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-light text-primary text-[14px] font-medium"
         >
           {tag}
           <button
             type="button"
             onClick={() => onRemove(tag)}
-            className="hover:text-emerald-600 leading-none"
+            className="hover:opacity-70 leading-none text-[16px]"
             aria-label={`Remove ${tag}`}
           >
             ×
@@ -543,7 +540,7 @@ function TagInput({
         onKeyDown={onKeyDown}
         onBlur={onBlur}
         placeholder={tags.length === 0 ? placeholder : ""}
-        className="flex-1 min-w-[120px] text-sm text-gray-900 bg-transparent outline-none placeholder-gray-400"
+        className="flex-1 min-w-[120px] text-base text-foreground bg-transparent outline-none placeholder:text-muted"
       />
     </div>
   );

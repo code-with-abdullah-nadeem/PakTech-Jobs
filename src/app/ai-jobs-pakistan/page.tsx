@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import CategoryJobsPage from "@/components/CategoryJobsPage";
 
+// Listings are rendered on the server; refresh them every five minutes.
+export const revalidate = 300;
+
 export const metadata: Metadata = {
-  title: "AI & Machine Learning Jobs in Pakistan 2026 | PakTechJobs",
+  alternates: { canonical: "/ai-jobs-pakistan" },
+  title: "AI & Machine Learning Jobs in Pakistan 2026",
   description: "Find AI, ML, and data science jobs in Pakistan. Browse Python, TensorFlow, and machine learning positions.",
 };
 

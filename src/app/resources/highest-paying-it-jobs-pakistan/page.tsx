@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: "Top 7 Highest Paying IT & Tech Jobs in Pakistan | PakTechJobs",
+  alternates: { canonical: "/resources/highest-paying-it-jobs-pakistan" },
+  title: "Top 7 Highest Paying IT & Tech Jobs in Pakistan",
   description: "Explore the highest paying tech jobs in Pakistan for 2026. Discover average salaries for DevOps, AI Engineers, Architects, and Blockchain developers.",
 };
 

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: "Highest Paying Programming Languages in Pakistan (2026 Guide) | PakTechJobs",
+  alternates: { canonical: "/resources/top-programming-languages-pakistan-2026" },
+  title: "Highest Paying Programming Languages in Pakistan (2026 Guide)",
   description: "Discover the most in-demand and highest-paying programming languages for software developers in Pakistan in 2026. See average salaries and job availability.",
 };
 

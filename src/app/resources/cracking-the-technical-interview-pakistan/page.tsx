@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: "Cracking the Technical Interview at Pakistani Tech Companies | PakTechJobs",
+  alternates: { canonical: "/resources/cracking-the-technical-interview-pakistan" },
+  title: "Cracking the Technical Interview at Pakistani Tech Companies",
   description: "How to prepare for coding interviews at top Pakistani software houses. Tips on LeetCode, system design, and behavioral questions.",
 };
 

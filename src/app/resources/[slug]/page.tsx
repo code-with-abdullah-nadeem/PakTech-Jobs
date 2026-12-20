@@ -19,6 +19,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!resource) return { title: "Resource Not Found" };
 
   return {
+    alternates: { canonical: `/resources/${slug}` },
     title: resource.title,
     description: resource.excerpt,
     openGraph: {

@@ -17,6 +17,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!course) return { title: "Course Not Found" };
 
   return {
+    alternates: { canonical: `/courses/${slug}` },
     title: `${course.title} | Enroll Now`,
     description: course.description,
     openGraph: {

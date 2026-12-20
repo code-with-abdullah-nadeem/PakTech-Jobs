@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import CategoryJobsPage from "@/components/CategoryJobsPage";
 
+// Listings are rendered on the server; refresh them every five minutes.
+export const revalidate = 300;
+
 export const metadata: Metadata = {
-  title: "Node.js Developer Jobs in Pakistan 2026 | PakTechJobs",
+  alternates: { canonical: "/nodejs-jobs-pakistan" },
+  title: "Node.js Developer Jobs in Pakistan 2026",
   description: "Find Node.js backend developer jobs in Pakistan. Browse positions in Lahore, Karachi, Islamabad and remote.",
 };
 

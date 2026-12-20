@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { sortJobsByPromotion } from "@/lib/promotedListings";
 import type { LiveJob } from "@/components/LiveJobCard";
+import { buildJobWhere } from "@/lib/jobWhere";
 
 /**
  * Server-side reads for public pages. Every function degrades to an empty
@@ -52,6 +53,26 @@ export async function getLatestJobs(limit = 12): Promise<LiveJob[]> {
     return serialize(sortJobsByPromotion(rows, new Date()).slice(0, limit)) as LiveJob[];
   } catch (e) {
     console.error("[jobQueries] getLatestJobs:", e);
+    return [];
+  }
+}
+
+/**
+ * Listing for a server-rendered page, filtered exactly like GET /api/jobs
+ * (e.g. "city=Lahore" or "q=React"). Rendering it on the server means
+ * crawlers that don't run JavaScript, or can't fetch /api/, still see jobs.
+ */
+export async function getListingJobs(params: string, limit = 100): Promise<LiveJob[]> {
+  try {
+    const rows = await prisma.jobPost.findMany({
+      where: buildJobWhere(new URLSearchParams(params)),
+      orderBy: [{ isFeatured: "desc" }, { isPremium: "desc" }, { createdAt: "desc" }],
+      take: limit,
+      select: LIST_SELECT,
+    });
+    return serialize(sortJobsByPromotion(rows, new Date())) as LiveJob[];
+  } catch (e) {
+    console.error("[jobQueries] getListingJobs:", e);
     return [];
   }
 }

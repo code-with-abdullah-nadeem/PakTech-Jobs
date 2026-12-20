@@ -19,6 +19,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!role) return { title: "Role Not Found" };
 
   return {
+    alternates: { canonical: `/salary/${slug}` },
     title: role.title,
     description: role.description,
     openGraph: {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { JobType, ExperienceLevel, Prisma } from "@prisma/client";
+import { JobType, ExperienceLevel } from "@prisma/client";
+import { buildJobWhere } from "@/lib/jobWhere";
 import { auth } from "@/lib/auth";
 import { requireVerifiedRecruiter } from "@/lib/requireVerifiedRecruiter";
 import { broadcast } from "@/lib/socketio";
@@ -12,98 +13,14 @@ import { canSetPremiumListing } from "@/lib/enterpriseTier";
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
 
-  const q = searchParams.get("q")?.trim() || undefined;
-  const category = searchParams.get("category") || undefined;
-  const city = searchParams.get("city") || undefined;
-  const jobTypeParam = searchParams.get("jobType") || undefined;
-  const experienceLevelParam = searchParams.get("experienceLevel") || undefined;
-  const salaryMinParam = searchParams.get("salaryMin");
-  const salaryMaxParam = searchParams.get("salaryMax");
-  const responseRateParam = searchParams.get("responseRate");
-  const sourceParam = searchParams.get("source");
   // Listing payloads omit descriptions; still, cap the page so the feed
   // imports can't turn one request into megabytes.
   const limitParam = parseInt(searchParams.get("limit") ?? "", 10);
   const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 500) : 300;
 
-  // Validate enum values
-  const jobType =
-    jobTypeParam && Object.values(JobType).includes(jobTypeParam as JobType)
-      ? (jobTypeParam as JobType)
-      : undefined;
+  const where = buildJobWhere(searchParams);
 
-  const experienceLevel =
-    experienceLevelParam &&
-    Object.values(ExperienceLevel).includes(
-      experienceLevelParam as ExperienceLevel
-    )
-      ? (experienceLevelParam as ExperienceLevel)
-      : undefined;
-
-  const salaryMin = salaryMinParam ? parseInt(salaryMinParam, 10) : undefined;
-  const salaryMax = salaryMaxParam ? parseInt(salaryMaxParam, 10) : undefined;
-  const responseRate = responseRateParam
-    ? parseFloat(responseRateParam)
-    : undefined;
-
-  // Build the where clause
-  const where: Prisma.JobPostWhereInput = {
-    isActive: true,
-    isClosed: false,
-  };
-
-  // Keyword search across title, description, and skills (case-insensitive)
-  if (q) {
-    where.OR = [
-      { title: { contains: q, mode: "insensitive" } },
-      { companyName: { contains: q, mode: "insensitive" } },
-      { description: { contains: q, mode: "insensitive" } },
-      { skills: { has: q } },
-    ];
-  }
-
-  // "direct" = posted on PakTechJobs by a recruiter; "imported" = from feeds.
-  if (sourceParam === "direct") where.source = null;
-  else if (sourceParam === "imported") where.source = { not: null };
-
-  if (category) {
-    where.category = { has: category };
-  }
-
-  if (city) {
-    where.city = { contains: city, mode: "insensitive" };
-  }
-
-  if (jobType) {
-    where.jobType = jobType;
-  }
-
-  if (experienceLevel) {
-    where.experienceLevel = experienceLevel;
-  }
-
-  // Salary range overlap: job's range overlaps with the requested range
-  if (salaryMin !== undefined) {
-    // Job must have salaryMax >= requested salaryMin
-    where.salaryMax = { gte: salaryMin };
-  }
-
-  if (salaryMax !== undefined) {
-    // Job must have salaryMin <= requested salaryMax
-    where.salaryMin = {
-      ...(where.salaryMin as Prisma.IntFilter | undefined),
-      lte: salaryMax,
-    };
-  }
-
-  // Recruiter response rate filter
-  if (responseRate !== undefined) {
-    where.recruiter = {
-      responseRate: { gte: responseRate },
-    };
-  }
-
-  const cacheKey = `jobs:${JSON.stringify({ q, category, city, jobType, experienceLevel, salaryMin, salaryMax, responseRate, sourceParam, limit })}`;
+  const cacheKey = `jobs:${JSON.stringify(where)}:${limit}`;
   const cached = await getCached(cacheKey);
   if (cached) return NextResponse.json(cached);
 

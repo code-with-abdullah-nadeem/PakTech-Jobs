@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: "How to Land a Remote Developer Job with US Companies from Pakistan | PakTechJobs",
+  alternates: { canonical: "/resources/how-to-land-remote-dev-job-us-companies" },
+  title: "How to Land a Remote Developer Job with US Companies from Pakistan",
   description: "Step-by-step guide for Pakistani software engineers to get hired by US tech companies. Learn about resume formatting, interview prep, and platforms.",
 };
 

@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import CategoryJobsPage from "@/components/CategoryJobsPage";
 
+// Listings are rendered on the server; refresh them every five minutes.
+export const revalidate = 300;
+
 export const metadata: Metadata = {
-  title: "Frontend Developer Jobs in Pakistan 2026 | PakTechJobs",
+  alternates: { canonical: "/frontend-jobs" },
+  title: "Frontend Developer Jobs in Pakistan 2026",
   description: "Find frontend developer jobs in Pakistan. React, Vue, Angular, and UI/UX positions.",
 };
 

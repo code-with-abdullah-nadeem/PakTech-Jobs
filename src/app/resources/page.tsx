@@ -3,6 +3,7 @@ import { resources } from "@/data/resources";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/resources" },
   title: "Tech Career Resources & Guides — Pakistan",
   description:
     "Expert guides, career tips, and resources for tech professionals in Pakistan. Learn skills, negotiate salaries, and grow your career.",

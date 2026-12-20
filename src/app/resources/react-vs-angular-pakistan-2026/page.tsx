@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: "React vs Angular: Which to Learn to Get Hired in Pakistan (2026)? | PakTechJobs",
+  alternates: { canonical: "/resources/react-vs-angular-pakistan-2026" },
+  title: "React vs Angular: Which to Learn to Get Hired in Pakistan (2026)?",
   description: "An analysis of React and Angular job markets in Pakistan. Which frontend framework offers better salaries and more job opportunities?",
 };
 

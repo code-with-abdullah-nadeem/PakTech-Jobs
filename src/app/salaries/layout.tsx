@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Software Engineer Salaries in Pakistan 2026 — By City, Role & Experience | PakTechJobs",
+  alternates: { canonical: "/salaries" },
+  title: "Software Engineer Salaries in Pakistan 2026 — By City, Role & Experience",
   description:
     "Real salary data for software engineers in Pakistan 2026. Compare React, Node.js, AI/ML, DevOps salaries by city and experience level. Updated quarterly.",
   openGraph: {

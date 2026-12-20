@@ -54,9 +54,6 @@ export const metadata: Metadata = {
     "software engineering internship salary pakistan",
     "internship stipend pakistan",
   ],
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     type: "website",
     locale: "en_US",

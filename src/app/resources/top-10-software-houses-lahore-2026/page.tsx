@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: "Top 10 Software Houses in Lahore Hiring in 2026 | PakTechJobs",
+  alternates: { canonical: "/resources/top-10-software-houses-lahore-2026" },
+  title: "Top 10 Software Houses in Lahore Hiring in 2026",
   description: "A curated list of the best software houses and tech companies in Lahore. See who is actively hiring software engineers and developers in 2026.",
 };
 

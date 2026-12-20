@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import JobSearchBar from "@/components/JobSearchBar";
 import LiveJobCard, { JobList } from "@/components/LiveJobCard";
@@ -11,6 +12,12 @@ import { PROMOTION_PACKAGES, formatPkr } from "@/lib/promotionPricing";
 // Server-rendered and refreshed every five minutes: the first thing anyone
 // sees is real listings, not a loading skeleton.
 export const revalidate = 300;
+
+// Set per page, not in the root layout: a layout canonical is inherited by
+// every child route that doesn't override it, pointing them all at "/".
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const POPULAR = [
   { label: "React", href: "/jobs?q=React" },

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: "Frontend vs Backend Developer Salaries in Pakistan (2026) | PakTechJobs",
+  alternates: { canonical: "/resources/frontend-vs-backend-salary-pakistan" },
+  title: "Frontend vs Backend Developer Salaries in Pakistan (2026)",
   description: "Compare frontend (React, Angular) vs backend (Node, Python) software developer salaries in Pakistan. Which path pays more in 2026?",
 };
 

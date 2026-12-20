@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import CategoryJobsPage from "@/components/CategoryJobsPage";
 
+// Listings are rendered on the server; refresh them every five minutes.
+export const revalidate = 300;
+
 export const metadata: Metadata = {
-  title: "DevOps Jobs in Pakistan 2026 | PakTechJobs",
+  alternates: { canonical: "/devops-jobs-pakistan" },
+  title: "DevOps Jobs in Pakistan 2026",
   description: "Find DevOps, cloud, and infrastructure jobs in Pakistan. AWS, Docker, Kubernetes positions.",
 };
 

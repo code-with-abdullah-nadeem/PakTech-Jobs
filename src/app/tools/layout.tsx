@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/tools" },
   title: "Free Career Tools for Pakistan Developers",
   description:
     "Free salary after tax calculator, freelance rate calculator, salary comparison tool & AI resume checker for Pakistan developers. No sign-up required.",

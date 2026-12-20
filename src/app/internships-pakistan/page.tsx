@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import CategoryJobsPage from "@/components/CategoryJobsPage";
 
+// Listings are rendered on the server; refresh them every five minutes.
+export const revalidate = 300;
+
 export const metadata: Metadata = {
-  title: "Tech Internships in Pakistan 2026 | PakTechJobs",
+  alternates: { canonical: "/internships-pakistan" },
+  title: "Tech Internships in Pakistan 2026",
   description: "Find software engineering and IT internships in Pakistan. Browse internship opportunities for students and fresh graduates.",
 };
 

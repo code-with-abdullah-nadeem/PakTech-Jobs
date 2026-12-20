@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/contact" },
   title: "Contact PakTechJobs — Feedback, Data & Partnerships",
   description: "Contact PakTechJobs for salary data feedback, bug reports, course inquiries, or partnership opportunities.",
   openGraph: {

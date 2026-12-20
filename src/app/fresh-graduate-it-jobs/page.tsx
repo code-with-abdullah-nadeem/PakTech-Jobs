@@ -14,10 +14,10 @@ export default function Page() {
   return (
     <CategoryJobsPage
       title="Fresh Graduate IT Jobs in Pakistan — 2026"
-      description="Entry-level and junior positions perfect for fresh graduates, posted by verified Pakistani companies."
+      description="Entry-level and junior positions perfect for fresh graduates, from recruiters approved by PakTechJobs and from company career pages."
       apiParams="experienceLevel=JUNIOR"
       seoHeading="Fresh Graduate IT Jobs in Pakistan"
-      seoText="PakTechJobs lists the latest entry-level and fresh graduate IT jobs in Pakistan. All listings are posted by real recruiters. Find junior developer, trainee, and associate positions across Pakistan."
+      seoText="PakTechJobs lists the latest entry-level and fresh graduate IT jobs in Pakistan. Listings come from recruiters approved by PakTechJobs and from company career pages. Find junior developer, trainee, and associate positions across Pakistan."
     />
   );
 }

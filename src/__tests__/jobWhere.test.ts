@@ -28,6 +28,11 @@ describe("buildJobWhere", () => {
     expect(w.salaryMin).toEqual({ lte: 300000 });
   });
 
+  it("matches any of several comma-separated categories", () => {
+    expect(where("category=ai-ml").category).toEqual({ has: "ai-ml" });
+    expect(where("category=ai-ml,AI").category).toEqual({ hasSome: ["ai-ml", "AI"] });
+  });
+
   it("separates direct and imported listings", () => {
     expect(where("source=direct").source).toBeNull();
     expect(where("source=imported").source).toEqual({ not: null });

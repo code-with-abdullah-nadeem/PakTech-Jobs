@@ -14,11 +14,11 @@ export default function Page() {
   return (
     <CategoryJobsPage
       title="Tech Jobs in Karachi — 2026"
-      description="Software engineering and IT positions posted by verified Karachi-based companies."
+      description="Software engineering and IT positions in Karachi, from recruiters approved by PakTechJobs and from company career pages."
       apiParams="city=Karachi"
       initialLocation="Karachi"
       seoHeading="Tech Jobs in Karachi, Pakistan"
-      seoText="PakTechJobs lists the latest software engineering and IT jobs in Karachi. All listings are posted by real recruiters. Browse frontend, backend, full-stack, DevOps, and AI roles in Karachi's tech industry."
+      seoText="PakTechJobs lists the latest software engineering and IT jobs in Karachi. Listings come from recruiters approved by PakTechJobs and from company career pages. Browse frontend, backend, full-stack, DevOps, and AI roles in Karachi's tech industry."
     />
   );
 }

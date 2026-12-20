@@ -14,11 +14,11 @@ export default function Page() {
   return (
     <CategoryJobsPage
       title="Tech Jobs in Lahore — 2026"
-      description="Software engineering and IT positions posted by verified Lahore-based companies."
+      description="Software engineering and IT positions in Lahore, from recruiters approved by PakTechJobs and from company career pages."
       apiParams="city=Lahore"
       initialLocation="Lahore"
       seoHeading="Tech Jobs in Lahore, Pakistan"
-      seoText="PakTechJobs lists the latest software engineering and IT jobs in Lahore. All listings are posted by real recruiters. Browse frontend, backend, full-stack, DevOps, and AI roles in Lahore's growing tech scene."
+      seoText="PakTechJobs lists the latest software engineering and IT jobs in Lahore. Listings come from recruiters approved by PakTechJobs and from company career pages. Browse frontend, backend, full-stack, DevOps, and AI roles in Lahore's growing tech scene."
     />
   );
 }

@@ -1,9 +1,10 @@
-import { salaryRoles, getSalaryBySlug, formatSalary } from "@/data/salaries";
+import { SALARY_GUIDES_UPDATED, salaryRoles, getSalaryBySlug, formatSalary } from "@/data/salaries";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import AdSlot from "@/components/AdSlot";
 import JobSearchBar from "@/components/JobSearchBar";
 import type { Metadata } from "next";
+import { OG_DEFAULTS } from "@/lib/seo";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -23,6 +24,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: role.title,
     description: role.description,
     openGraph: {
+      ...OG_DEFAULTS,
       title: role.title,
       description: role.description,
     },
@@ -70,9 +72,13 @@ export default async function SalaryPage({ params }: PageProps) {
         {/* Title + metadata */}
         <h1 className="text-3xl sm:text-4xl font-bold mb-3">{role.title}</h1>
         {/* B2: Last updated date */}
-        <p className="text-xs text-muted mb-2">Last updated: March 2026</p>
-        {/* B7: Data source note */}
-        <p className="text-xs text-muted mb-4 italic">Data compiled from job postings, recruiter surveys &amp; developer reports.</p>
+        <p className="text-xs text-muted mb-2">Last updated: {SALARY_GUIDES_UPDATED}</p>
+        {/* B7: Data source note. Keep it accurate: these are editorial ranges, not a survey. */}
+        <p className="text-xs text-muted mb-4 italic">
+          Ranges are PakTechJobs editorial estimates of typical monthly pay, not results of a statistical survey.
+          Individual pay varies by company and role. For salaries people have submitted, see the{" "}
+          <Link href="/market/salaries" className="underline hover:text-primary">salary database</Link>.
+        </p>
         <p className="text-lg text-muted mb-10">{role.description}</p>
 
         {/* AdSlot - Post Intro */}

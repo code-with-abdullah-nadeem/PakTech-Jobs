@@ -9,7 +9,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/tools/freelance-rate-calculator" },
   title: tool.title,
   description: tool.description,
-  openGraph: { title: tool.title, description: tool.description },
 };
 
 export default function FreelanceRateLayout({ children }: { children: React.ReactNode }) {

@@ -9,7 +9,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/tools/resume-strength-checker" },
   title: tool.title,
   description: tool.description,
-  openGraph: { title: tool.title, description: tool.description },
 };
 
 export default function ResumeCheckerLayout({ children }: { children: React.ReactNode }) {

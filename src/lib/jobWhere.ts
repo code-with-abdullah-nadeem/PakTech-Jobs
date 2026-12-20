@@ -50,7 +50,13 @@ export function buildJobWhere(searchParams: URLSearchParams): Prisma.JobPostWher
   if (sourceParam === "direct") where.source = null;
   else if (sourceParam === "imported") where.source = { not: null };
 
-  if (category) where.category = { has: category };
+  // Comma-separated categories match any of them: imported and auto-tagged
+  // jobs use slugs ("ai-ml"), recruiters can type their own tags ("AI").
+  if (category) {
+    const cats = category.split(",").map((c) => c.trim()).filter(Boolean);
+    if (cats.length === 1) where.category = { has: cats[0] };
+    else if (cats.length > 1) where.category = { hasSome: cats };
+  }
   if (city) where.city = { contains: city, mode: "insensitive" };
   if (jobType) where.jobType = jobType;
   if (experienceLevel) where.experienceLevel = experienceLevel;

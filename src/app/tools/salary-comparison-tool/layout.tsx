@@ -9,7 +9,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/tools/salary-comparison-tool" },
   title: tool.title,
   description: tool.description,
-  openGraph: { title: tool.title, description: tool.description },
 };
 
 export default function SalaryComparisonLayout({ children }: { children: React.ReactNode }) {

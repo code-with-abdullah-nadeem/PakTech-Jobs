@@ -9,7 +9,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/tools/salary-after-tax-calculator" },
   title: tool.title,
   description: tool.description,
-  openGraph: { title: tool.title, description: tool.description },
 };
 
 export default function SalaryAfterTaxLayout({ children }: { children: React.ReactNode }) {

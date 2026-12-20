@@ -22,6 +22,9 @@ export const FEED_LABELS: Record<FeedKindName, string> = {
   HIMALAYAS: "Himalayas",
 };
 
+/** System account that owns every imported job. Not a real company. */
+export const FEED_USER_EMAIL = "feeds@paktechjobs.com";
+
 /**
  * Aggregators whose terms forbid passing their jobs on to Google Jobs etc.
  * Pages for these listings are noindex and carry no JobPosting schema.

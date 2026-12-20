@@ -2,6 +2,7 @@ import { courses, getCourseBySlug } from "@/data/courses";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { OG_DEFAULTS } from "@/lib/seo";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -21,6 +22,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: `${course.title} | Enroll Now`,
     description: course.description,
     openGraph: {
+      ...OG_DEFAULTS,
       title: course.title,
       description: course.description,
       type: "article",

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Schibsted_Grotesk, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
+import { OG_DEFAULTS } from "@/lib/seo";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Providers } from "@/components/Providers";
@@ -56,26 +57,12 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     type: "website",
-    locale: "en_US",
-    siteName: "PakTechJobs",
-    title: "Software Engineer Salary in Pakistan 2026 — PakTechJobs",
-    description:
-      "Complete salary guides for software engineers, MERN developers, cyber security experts, AI engineers & more across Lahore, Karachi & Islamabad. Free career tools included.",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "PakTechJobs — Pakistan Tech Salary Guides & Career Tools",
-      },
-    ],
+    ...OG_DEFAULTS,
   },
   twitter: {
-    card: "summary_large_image",
+    // "summary" until there is a 1200x630 share image; the current one is square.
+    card: "summary",
     site: "@PakTechJobs",
-    title: "Software Engineer Salary in Pakistan 2026 — PakTechJobs",
-    description:
-      "Software engineer salary Pakistan, cyber security salary, developer salaries Lahore, Karachi & Islamabad. Free calculators & AI resume checker.",
     images: ["/og-image.png"],
   },
 };
@@ -92,7 +79,7 @@ export default function RootLayout({
     "url": "https://www.paktechjobs.com",
     "logo": "https://www.paktechjobs.com/og-image.png",
     "email": "paktechhjobs@gmail.com",
-    "description": "Pakistan's resource for tech salary data, career tools, and professional development.",
+    "description": "Job board for Pakistan's tech industry, with salary guides and career tools for developers.",
     "areaServed": "PK",
     "sameAs": [
       "https://twitter.com/PakTechJobs",
@@ -107,7 +94,7 @@ export default function RootLayout({
     "url": "https://www.paktechjobs.com",
     "potentialAction": {
       "@type": "SearchAction",
-      "target": "https://www.paktechjobs.com/salaries?q={search_term_string}",
+      "target": "https://www.paktechjobs.com/jobs?q={search_term_string}",
       "query-input": "required name=search_term_string"
     }
   };

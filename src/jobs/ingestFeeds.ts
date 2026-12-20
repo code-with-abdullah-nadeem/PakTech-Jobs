@@ -23,7 +23,8 @@ import { recordLeadsFromJob, queueCompanyDomain } from "@/lib/outreach/leads";
  * listing, so no applications are ever routed to the feed account.
  */
 
-export const FEED_USER_EMAIL = "feeds@paktechjobs.com";
+export { FEED_USER_EMAIL } from "@/lib/feeds/adapters";
+import { FEED_USER_EMAIL } from "@/lib/feeds/adapters";
 const MAX_PER_SOURCE = 150;
 
 /** Domains that are ATS or aggregator hosts, not the employer's own site. */

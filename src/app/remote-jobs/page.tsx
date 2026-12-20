@@ -14,11 +14,11 @@ export default function Page() {
   return (
     <CategoryJobsPage
       title="Remote Developer Jobs in Pakistan — 2026"
-      description="Work from anywhere. Browse remote tech jobs posted by verified Pakistani and international companies."
+      description="Work from anywhere. Browse remote tech jobs from Pakistani and international companies."
       apiParams="jobType=REMOTE"
       initialLocation="Remote"
       seoHeading="About Remote Developer Jobs in Pakistan"
-      seoText="PakTechJobs lists the latest remote software engineering, development, and IT jobs for Pakistani professionals. All listings are posted by real recruiters. Filter by skill, salary, and experience level to find your perfect remote role."
+      seoText="PakTechJobs lists the latest remote software engineering, development, and IT jobs for Pakistani professionals. Listings come from recruiters approved by PakTechJobs and from company career pages. Filter by skill, salary, and experience level to find your perfect remote role."
     />
   );
 }

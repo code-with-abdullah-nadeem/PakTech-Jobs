@@ -14,10 +14,10 @@ export default function Page() {
   return (
     <CategoryJobsPage
       title="AI & Machine Learning Jobs in Pakistan — 2026"
-      description="Python, TensorFlow, and data science positions from verified Pakistani recruiters."
-      apiParams="q=Python"
+      description="Python, TensorFlow, and data science positions from recruiters approved by PakTechJobs and from company career pages."
+      apiParams="category=ai-ml,AI,Machine Learning,ML,AI/ML,Data Science,Deep Learning,NLP"
       seoHeading="AI & Machine Learning Jobs in Pakistan"
-      seoText="Browse the latest AI, machine learning, and data science jobs in Pakistan on PakTechJobs. All listings are posted by real companies. Find Python, TensorFlow, PyTorch, and NLP roles across Pakistan."
+      seoText="Browse the latest AI, machine learning, and data science jobs in Pakistan on PakTechJobs. Listings come from recruiters approved by PakTechJobs and from company career pages. Find Python, TensorFlow, PyTorch, and NLP roles across Pakistan."
     />
   );
 }

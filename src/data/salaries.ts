@@ -15,6 +15,9 @@ export interface SalaryRole {
   faqs: { question: string; answer: string }[];
 }
 
+/** When the guide ranges below were last reviewed. Update it whenever they change. */
+export const SALARY_GUIDES_UPDATED = "March 2026";
+
 export const salaryRoles: SalaryRole[] = [
   {
     slug: "mern-developer-salary-pakistan",

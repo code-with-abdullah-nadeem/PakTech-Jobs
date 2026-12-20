@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { OG_DEFAULTS } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Tech Jobs in Pakistan — Remote, Lahore, Karachi & Islamabad",
   description:
     "Browse hundreds of software engineering, AI, and IT jobs in Pakistan updated daily. Remote, Lahore, Karachi, and Islamabad openings for all levels.",
   openGraph: {
+      ...OG_DEFAULTS,
     title: "Tech Jobs in Pakistan — Remote, Lahore, Karachi & Islamabad",
     description: "Browse hundreds of software engineering, AI, and IT jobs in Pakistan updated daily.",
   },

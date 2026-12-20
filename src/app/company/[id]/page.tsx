@@ -1,58 +1,32 @@
-"use client";
-
-import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getCompanyProfile } from "@/lib/companyQueries";
 
-interface CompanyProfile {
-  id: string;
-  name: string;
-  companyName: string | null;
-  companyDescription: string | null;
-  companyWebsite: string | null;
-  companyLogoPublicId: string | null;
-  companySize: string | null;
-  companyIndustry: string | null;
-  companyLocation: string | null;
-  recruiterVerified: boolean;
-  responseRate: number;
-  avgResponseTimeHours: number | null;
-  avgRating: number | null;
-  jobPosts: { id: string; title: string; city: string; jobType: string; experienceLevel: string; createdAt: string }[];
-  reviewsReceived: { rating: number; comment: string | null; createdAt: string; giver: { name: string } }[];
-}
+// Rendered on the server so crawlers see the profile and its open jobs;
+// it used to fetch /api/company in the browser, which robots.txt blocks.
+export const revalidate = 600;
 
-export default function CompanyProfilePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = React.use(params);
-  const [company, setCompany] = useState<CompanyProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+const SITE = "https://www.paktechjobs.com";
 
-  useEffect(() => {
-    fetch(`/api/company/${id}`)
-      .then(r => r.json())
-      .then(data => {
-        if (data.error) setError(data.error);
-        else setCompany(data);
-      })
-      .finally(() => setLoading(false));
-  }, [id]);
-
-  if (loading) return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-    </div>
-  );
-
-  if (error || !company) return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <p className="text-red-500">{error || "Company not found"}</p>
-    </div>
-  );
+export default async function CompanyProfilePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const company = await getCompanyProfile(id);
+  if (!company) notFound();
 
   const displayName = company.companyName || company.name;
+  const orgSchema = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: displayName,
+    url: `${SITE}/company/${company.id}`,
+    ...(company.companyWebsite ? { sameAs: company.companyWebsite } : {}),
+    ...(company.companyDescription ? { description: company.companyDescription } : {}),
+    ...(company.companyLocation ? { address: { "@type": "PostalAddress", addressLocality: company.companyLocation, addressCountry: "PK" } } : {}),
+  };
 
   return (
     <div className="min-h-screen bg-background pt-24 pb-20 px-4 sm:px-6 lg:px-8">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema).replace(/</g, "\\u003c") }} />
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="bg-card dark:bg-card-dark border border-border dark:border-border-dark rounded-2xl p-6 mb-6">

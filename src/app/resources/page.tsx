@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { resources } from "@/data/resources";
 import type { Metadata } from "next";
+import { OG_DEFAULTS } from "@/lib/seo";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/resources" },
@@ -8,6 +9,7 @@ export const metadata: Metadata = {
   description:
     "Expert guides, career tips, and resources for tech professionals in Pakistan. Learn skills, negotiate salaries, and grow your career.",
   openGraph: {
+      ...OG_DEFAULTS,
     title: "Tech Career Resources Pakistan",
     description: "Expert guides and career tips for Pakistan's tech professionals.",
   },

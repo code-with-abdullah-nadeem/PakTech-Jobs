@@ -14,10 +14,10 @@ export default function Page() {
   return (
     <CategoryJobsPage
       title="Node.js Developer Jobs in Pakistan — 2026"
-      description="Backend and full-stack Node.js positions from verified Pakistani recruiters."
+      description="Backend and full-stack Node.js positions from recruiters approved by PakTechJobs and from company career pages."
       apiParams="q=Node.js"
       seoHeading="Node.js Developer Jobs in Pakistan"
-      seoText="Browse the latest Node.js developer jobs in Pakistan on PakTechJobs. All listings are real jobs posted by verified recruiters. Find backend and full-stack Node.js roles across Lahore, Karachi, Islamabad and remote."
+      seoText="Browse the latest Node.js developer jobs in Pakistan on PakTechJobs. Listings come from recruiters approved by PakTechJobs and from company career pages. Find backend and full-stack Node.js roles across Lahore, Karachi, Islamabad and remote."
     />
   );
 }

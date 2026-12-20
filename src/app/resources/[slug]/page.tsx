@@ -4,6 +4,7 @@ import Link from "next/link";
 import AdSlot from "@/components/AdSlot";
 import ResumeReviewCTA from "@/components/ResumeReviewCTA";
 import type { Metadata } from "next";
+import { OG_DEFAULTS } from "@/lib/seo";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -23,6 +24,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: resource.title,
     description: resource.excerpt,
     openGraph: {
+      ...OG_DEFAULTS,
       title: resource.title,
       description: resource.excerpt,
       type: "article",

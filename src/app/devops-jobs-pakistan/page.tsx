@@ -14,10 +14,10 @@ export default function Page() {
   return (
     <CategoryJobsPage
       title="DevOps & Cloud Jobs in Pakistan — 2026"
-      description="AWS, Docker, Kubernetes, and CI/CD positions from verified Pakistani recruiters."
+      description="AWS, Docker, Kubernetes, and CI/CD positions from recruiters approved by PakTechJobs and from company career pages."
       apiParams="q=DevOps"
       seoHeading="DevOps Jobs in Pakistan"
-      seoText="Browse the latest DevOps, cloud, and infrastructure jobs in Pakistan on PakTechJobs. All listings are real jobs posted by verified recruiters. Find AWS, Docker, Kubernetes, and CI/CD roles across Pakistan."
+      seoText="Browse the latest DevOps, cloud, and infrastructure jobs in Pakistan on PakTechJobs. Listings come from recruiters approved by PakTechJobs and from company career pages. Find AWS, Docker, Kubernetes, and CI/CD roles across Pakistan."
     />
   );
 }

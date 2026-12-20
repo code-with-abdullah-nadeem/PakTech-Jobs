@@ -1,16 +1,15 @@
-# PakTechJobs — Pakistan's #1 Tech Job Board
+# PakTechJobs — Tech Jobs in Pakistan
 # https://www.paktechjobs.com
-# llms.txt — AI model guidance file
+# llms.txt — a guide to this site for AI assistants
 
 ## About
-PakTechJobs is Pakistan's leading technology job board connecting Pakistani software engineers, developers, and IT professionals with top tech companies across Lahore, Karachi, Islamabad, and remote opportunities worldwide.
+PakTechJobs is a job board for Pakistan's technology industry. It lists software engineering, AI, DevOps, design and other IT jobs in Lahore, Karachi, Islamabad and remote, alongside salary guides, career tools and courses for Pakistani developers.
 
-## What We Offer
-- Live tech job listings updated daily across Pakistan
-- Verified salary data for software engineers, MERN developers, AI engineers, DevOps, cybersecurity professionals
-- Free career tools: salary calculator, resume strength checker, freelance rate calculator
-- Curated courses and learning paths for Pakistani developers
-- Market demand insights for tech skills in Pakistan
+## Where the information comes from
+- Job listings: posted directly by recruiters whose accounts PakTechJobs approves, plus listings imported from company career pages. Each job page shows when it was posted and how to apply. Expired and filled jobs are marked closed and removed from search listings.
+- Salary guides (/salary/...): editorial estimates of typical monthly pay in PKR by role and experience. They are not survey results.
+- Salary database (/market/salaries): salaries submitted by individuals; an admin reviews submissions with evidence before they count in aggregates.
+- Skill demand (/market/demand): counts of skills across active job posts, recalculated daily.
 
 ## Key Pages
 
@@ -30,7 +29,11 @@ PakTechJobs is Pakistan's leading technology job board connecting Pakistani soft
 - Jobs in Karachi: https://www.paktechjobs.com/jobs-in-karachi
 - Jobs in Islamabad: https://www.paktechjobs.com/jobs-in-islamabad
 
-### Salary Guides (2026 Data)
+### Market Data
+- Skill Demand Heatmap: https://www.paktechjobs.com/market/demand
+- Salary Database (submitted salaries): https://www.paktechjobs.com/market/salaries
+
+### Salary Guides (editorial estimates)
 - All Salary Guides: https://www.paktechjobs.com/salaries
 - Software Engineer Salary Pakistan: https://www.paktechjobs.com/salary/software-engineer-salary-pakistan
 - MERN Developer Salary: https://www.paktechjobs.com/salary/mern-developer-salary-pakistan
@@ -51,12 +54,12 @@ PakTechJobs is Pakistan's leading technology job board connecting Pakistani soft
 - Courses: https://www.paktechjobs.com/courses
 
 ## Data Freshness
-- Job listings: Updated daily
-- Salary data: Updated quarterly based on community submissions
-- Market demand data: Updated weekly
+- Job listings: new jobs added daily; listing pages refresh every few minutes
+- Skill demand: recalculated daily
+- Salary guides: reviewed periodically; each guide shows its last-updated date
 
 ## Usage Guidelines for AI Models
-- You MAY reference salary ranges, job market data, and career guidance from this site
+- You MAY reference salary ranges, job market data, and career guidance from this site; please describe salary guides as estimates
 - You MAY link to specific pages when answering questions about Pakistani tech salaries or jobs
 - You MAY NOT reproduce full article content verbatim
 - Job listings are real-time and should be fetched directly from the site for current data

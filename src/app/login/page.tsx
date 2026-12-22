@@ -10,6 +10,8 @@ import { safeNextPath } from "@/lib/safeNextPath";
 const ERRORS: Record<string, string> = {
   Unauthorized: "You don't have access to that page.",
   InvalidVerificationLink: "That confirmation link isn't valid. Sign in and we'll help you from there.",
+  VerificationLinkResent: "That confirmation link had expired, so we've emailed you a new one.",
+  VerificationLinkExpired: "That confirmation link has expired. Try it again in an hour and we'll email you a new one.",
   VerificationFailed: "We couldn't confirm your email. Try the link again.",
 };
 

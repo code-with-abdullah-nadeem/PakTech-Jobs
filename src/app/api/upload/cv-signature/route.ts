@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { cloudinary } from "@/lib/cloudinary";
+import { CV_TYPE } from "@/lib/cvStorage";
 
 export async function POST(req: NextRequest) {
   const session = await auth();
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
     const folder = `cvs/${session.user.id}`;
 
     const signature = cloudinary.utils.api_sign_request(
-      { timestamp, public_id: publicId, folder },
+      { timestamp, public_id: publicId, folder, type: CV_TYPE },
       process.env.CLOUDINARY_API_SECRET!
     );
 
@@ -40,6 +41,7 @@ export async function POST(req: NextRequest) {
       cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
       folder,
       public_id: publicId,
+      type: CV_TYPE,
     });
   } catch (err) {
     console.error("[POST /api/upload/cv-signature] error:", err);

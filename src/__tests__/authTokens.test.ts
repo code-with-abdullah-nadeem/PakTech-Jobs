@@ -1,3 +1,4 @@
+import { createHmac } from "crypto";
 import { describe, it, expect, beforeAll } from "vitest";
 import { checkEmailVerifyToken, checkPasswordResetToken, emailVerifyToken, passwordResetToken, readPasswordResetToken, safeNextPath } from "@/lib/authTokens";
 
@@ -6,9 +7,23 @@ beforeAll(() => { process.env.NEXTAUTH_SECRET = "test-secret"; });
 describe("email verification tokens", () => {
   it("accepts the token for its own user only", () => {
     const t = emailVerifyToken("user-a");
-    expect(checkEmailVerifyToken("user-a", t)).toBe(true);
-    expect(checkEmailVerifyToken("user-b", t)).toBe(false);
-    expect(checkEmailVerifyToken("user-a", "nope")).toBe(false);
+    expect(checkEmailVerifyToken("user-a", t)).toBe("valid");
+    expect(checkEmailVerifyToken("user-b", t)).toBe("invalid");
+    expect(checkEmailVerifyToken("user-a", "nope")).toBe("invalid");
+  });
+  it("expires after 24 hours and can't be extended by editing the date", () => {
+    const now = Date.UTC(2026, 11, 23);
+    const t = emailVerifyToken("user-a", now);
+    const day = 24 * 60 * 60 * 1000;
+    expect(checkEmailVerifyToken("user-a", t, now + day - 1)).toBe("valid");
+    expect(checkEmailVerifyToken("user-a", t, now + day)).toBe("expired");
+    const forged = `${now + 10 * day}.${t.split(".")[1]}`;
+    expect(checkEmailVerifyToken("user-a", forged, now + day)).toBe("invalid");
+  });
+  it("treats links from before expiry was added as expired", () => {
+    const old = createHmac("sha256", "test-secret").update("verify:user-a").digest("base64url");
+    expect(checkEmailVerifyToken("user-a", old)).toBe("expired");
+    expect(checkEmailVerifyToken("user-b", old)).toBe("invalid");
   });
 });
 

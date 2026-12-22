@@ -3,12 +3,13 @@ import { createHmac, timingSafeEqual } from "crypto";
 /**
  * Signed, storage-free tokens for email links.
  *
- * Email verification: HMAC of the user id. Password reset: HMAC over the user
+ * Email verification: HMAC over the user id and an expiry (24 hours). Password reset: HMAC over the user
  * id, an expiry and the current password hash, so a link stops working once
  * the password changes (single use) or after an hour.
  */
 
 const RESET_TTL_MS = 60 * 60 * 1000;
+const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 
 function secret(): string {
   const s = process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET;
@@ -24,12 +25,20 @@ function same(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-export function emailVerifyToken(userId: string): string {
-  return sign(`verify:${userId}`);
+export function emailVerifyToken(userId: string, now: number = Date.now()): string {
+  const expires = now + VERIFY_TTL_MS;
+  return `${expires}.${sign(`verify:${userId}:${expires}`)}`;
 }
 
-export function checkEmailVerifyToken(userId: string, token: string): boolean {
-  return same(emailVerifyToken(userId), token);
+/** "expired" means we did issue this link, so it's safe to offer a new one. */
+export function checkEmailVerifyToken(userId: string, token: string, now: number = Date.now()): "valid" | "expired" | "invalid" {
+  const [expires, sig, extra] = token.split(".");
+  if (sig === undefined) {
+    // Links sent before expiry was added.
+    return same(sign(`verify:${userId}`), token) ? "expired" : "invalid";
+  }
+  if (extra !== undefined || !same(sign(`verify:${userId}:${expires}`), sig)) return "invalid";
+  return Number(expires) > now ? "valid" : "expired";
 }
 
 export function passwordResetToken(userId: string, passwordHash: string | null, now: number = Date.now()): string {

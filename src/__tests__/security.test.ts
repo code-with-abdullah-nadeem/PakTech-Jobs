@@ -18,18 +18,19 @@ vi.mock("@/lib/adminAlerts", () => ({
 }));
 vi.mock("@/lib/auth", () => ({ auth: () => Promise.resolve(db.session.value) }));
 vi.mock("@/lib/socketio", () => ({ emitToUser: vi.fn() }));
-vi.mock("@/lib/cloudinary", () => ({ cloudinary: { url: () => "https://signed.example/cv" } }));
+const openCv = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/cvStorage", () => ({ openCv }));
 
 import { POST as register } from "@/app/api/auth/register/route";
 import { POST as review } from "@/app/api/reviews/route";
-import { GET as cvUrl } from "@/app/api/upload/cv-url/route";
+import { GET as getCv } from "@/app/api/upload/cv/route";
 
 const signup = (role: string) =>
   register(new NextRequest("http://localhost/api/auth/register", {
     method: "POST",
     body: JSON.stringify({ name: "Test", email: "t@example.com", password: "correct-horse", role, startedAt: Date.now() - 20_000 }),
   }));
-const cv = (publicId: string) => cvUrl(new NextRequest(`http://localhost/api/upload/cv-url?publicId=${encodeURIComponent(publicId)}`));
+const cv = () => getCv(new NextRequest("http://localhost/api/upload/cv?applicationId=a1"));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -48,22 +49,43 @@ describe("sign-up role", () => {
 });
 
 describe("CV download access", () => {
-  const theirs = "cvs/victim/victim_job1_1";
-  it("applicant cannot open another applicant's CV", async () => {
-    db.session.value = { user: { id: "attacker", role: "APPLICANT" } };
-    expect((await cv(theirs)).status).toBe(403);
-    expect((await cv("cvs/attacker/../victim/victim_job1_1")).status).toBe(403);
+  const as = (id: string, role: string) => { db.session.value = { user: { id, role } }; };
+  const application = (over = {}) => ({
+    applicantId: "victim", cvPublicId: "cvs/victim/victim_job1_1", cvFileName: "my cv.pdf", jobPost: { recruiterId: "r1" }, ...over,
   });
-  it("applicant can open their own", async () => {
-    db.session.value = { user: { id: "victim", role: "APPLICANT" } };
-    expect((await cv(theirs)).status).toBe(200);
+  beforeEach(() => {
+    db.application.findUnique.mockResolvedValue(application());
+    openCv.mockImplementation(async () => new Response("%PDF-1.7", { status: 200, headers: { "x-storage": "cloudinary" } }));
   });
-  it("recruiter needs an application to their own job", async () => {
-    db.session.value = { user: { id: "r1", role: "RECRUITER" } };
-    db.application.findFirst.mockResolvedValue(null);
-    expect((await cv(theirs)).status).toBe(403);
-    db.application.findFirst.mockResolvedValue({ id: "a1" });
-    expect((await cv(theirs)).status).toBe(200);
+  it("needs a login", async () => {
+    db.session.value = null;
+    expect((await cv()).status).toBe(401);
+    expect(openCv).not.toHaveBeenCalled();
+  });
+  it.each([["attacker", "APPLICANT"], ["r2", "RECRUITER"], ["r1", "APPLICANT"], ["victim", "RECRUITER"]])("refuses %s (%s)", async (id, role) => {
+    as(id, role);
+    expect((await cv()).status).toBe(404);
+    expect(openCv).not.toHaveBeenCalled();
+  });
+  it.each([["victim", "APPLICANT"], ["r1", "RECRUITER"]])("sends the file to %s without exposing a storage link", async (id, role) => {
+    as(id, role);
+    const res = await cv();
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("%PDF-1.7");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(JSON.stringify([...res.headers])).not.toMatch(/cloudinary/i);
+  });
+  it("refuses a record that points at someone else's file", async () => {
+    as("attacker", "APPLICANT");
+    db.application.findUnique.mockResolvedValue(application({ applicantId: "attacker" }));
+    expect((await cv()).status).toBe(404);
+  });
+  it("downloads anything that isn't a PDF", async () => {
+    as("r1", "RECRUITER");
+    db.application.findUnique.mockResolvedValue(application({ cvFileName: "x.html" }));
+    const res = await cv();
+    expect(res.headers.get("content-type")).toBe("application/octet-stream");
+    expect(res.headers.get("content-disposition")).toMatch(/^attachment/);
   });
 });
 

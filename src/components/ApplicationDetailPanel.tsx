@@ -57,12 +57,6 @@ interface Props {
 // ── CV Viewer Modal ────────────────────────────────────────────────────────────
 
 function CVViewerModal({ url, fileName, onClose }: { url: string; fileName: string; onClose: () => void }) {
-  const isPdf = fileName.toLowerCase().endsWith(".pdf");
-  // For DOC/DOCX use Google Docs viewer; for PDF use native iframe
-  const viewerUrl = isPdf
-    ? url
-    : `https://docs.google.com/gviewer?url=${encodeURIComponent(url)}&embedded=true`;
-
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
       <div className="w-full max-w-4xl h-[90vh] flex flex-col rounded-2xl border border-border bg-card overflow-hidden shadow-2xl">
@@ -93,7 +87,7 @@ function CVViewerModal({ url, fileName, onClose }: { url: string; fileName: stri
         {/* Viewer */}
         <div className="flex-1 bg-background">
           <iframe
-            src={viewerUrl}
+            src={url}
             className="w-full h-full border-0"
             title={fileName}
           />
@@ -111,8 +105,6 @@ export default function ApplicationDetailPanel({ applicationId, onClose, onStage
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [notesSaving, setNotesSaving] = useState(false);
-  const [cvLoading, setCvLoading] = useState(false);
-  const [cvError, setCvError] = useState("");
   const [cvViewerUrl, setCvViewerUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -143,20 +135,12 @@ export default function ApplicationDetailPanel({ applicationId, onClose, onStage
     }
   }
 
-  async function handleViewCV() {
+  function handleViewCV() {
     if (!app?.cvPublicId) return;
-    setCvLoading(true);
-    setCvError("");
-    try {
-      const res = await fetch(`/api/upload/cv-url?publicId=${encodeURIComponent(app.cvPublicId)}`);
-      const data = await res.json();
-      if (!res.ok || !data.url) { setCvError("Unable to load CV"); return; }
-      setCvViewerUrl(data.url);
-    } catch {
-      setCvError("Unable to load CV");
-    } finally {
-      setCvLoading(false);
-    }
+    const url = `/api/upload/cv?applicationId=${encodeURIComponent(applicationId)}`;
+    // Browsers can only preview PDFs; Word files download.
+    if ((app.cvFileName ?? "cv.pdf").toLowerCase().endsWith(".pdf")) setCvViewerUrl(url);
+    else window.location.assign(url);
   }
 
   return (
@@ -233,13 +217,11 @@ export default function ApplicationDetailPanel({ applicationId, onClose, onStage
                       <span className="text-sm text-foreground truncate flex-1">{app.cvFileName ?? "Resume"}</span>
                       <button
                         onClick={handleViewCV}
-                        disabled={cvLoading}
                         className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors shrink-0"
                       >
-                        {cvLoading ? "Loading…" : "View CV"}
+                        View CV
                       </button>
                     </div>
-                    {cvError && <p className="mt-1 text-xs text-red-700 dark:text-red-300">{cvError}</p>}
                   </Section>
                 )}
 

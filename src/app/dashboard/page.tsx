@@ -161,7 +161,6 @@ function ResponseRateBadge({ rate }: { rate: number }) {
 function ApplicationDetailModal({ applicationId, onClose }: { applicationId: string; onClose: () => void }) {
   const [detail, setDetail] = useState<ApplicationDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [cvLoading, setCvLoading] = useState(false);
 
   useEffect(() => {
     fetch(`/api/applications/${applicationId}`)
@@ -170,13 +169,9 @@ function ApplicationDetailModal({ applicationId, onClose }: { applicationId: str
       .finally(() => setLoading(false));
   }, [applicationId]);
 
-  const handleViewCV = async () => {
+  const handleViewCV = () => {
     if (!detail?.cvPublicId) return;
-    setCvLoading(true);
-    const res = await fetch(`/api/upload/cv-url?publicId=${encodeURIComponent(detail.cvPublicId)}`);
-    const data = await res.json();
-    if (data.url) window.open(data.url, "_blank");
-    setCvLoading(false);
+    window.open(`/api/upload/cv?applicationId=${encodeURIComponent(applicationId)}`, "_blank", "noopener");
   };
 
   return (
@@ -248,10 +243,9 @@ function ApplicationDetailModal({ applicationId, onClose }: { applicationId: str
                   <span className="text-muted">CV / Resume</span>
                   <button
                     onClick={handleViewCV}
-                    disabled={cvLoading}
                     className="flex items-center gap-1.5 rounded-lg bg-primary/10 text-primary px-3 py-1.5 text-xs font-medium hover:bg-primary/20 transition-colors disabled:opacity-50"
                   >
-                    {cvLoading ? "Loading…" : `📄 ${detail.cvFileName || "View CV"}`}
+                    {`📄 ${detail.cvFileName || "View CV"}`}
                   </button>
                 </div>
               ) : (

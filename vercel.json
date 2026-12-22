@@ -39,6 +39,10 @@
     {
       "path": "/api/cron/outreach",
       "schedule": "30 6 * * 1-5"
+    },
+    {
+      "path": "/api/cron/secure-cvs",
+      "schedule": "0 22 * * *"
     }
   ]
 }

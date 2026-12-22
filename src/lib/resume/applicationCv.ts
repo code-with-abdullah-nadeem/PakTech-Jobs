@@ -3,7 +3,7 @@
  * use them. Each CV is read once: the text is saved on the application, and a
  * CV that can't be read is saved as "" so it isn't fetched again every ranking.
  */
-import { cloudinary } from "@/lib/cloudinary";
+import { openCv } from "@/lib/cvStorage";
 import { prisma } from "@/lib/prisma";
 import { extractResumeText, MAX_RESUME_BYTES } from "./extractText";
 
@@ -16,9 +16,7 @@ export interface CvSource {
 }
 
 export interface CvDeps {
-  /** Signed, short-lived download URL for a raw Cloudinary upload. */
-  signedUrl: (publicId: string) => string;
-  fetch: typeof fetch;
+  open: (publicId: string, signal: AbortSignal) => Promise<Response>;
   save: (id: string, cvText: string) => Promise<unknown>;
   extract: typeof extractResumeText;
 }
@@ -27,24 +25,16 @@ const FETCH_TIMEOUT_MS = 10_000;
 const CONCURRENCY = 4;
 
 export const defaultCvDeps: CvDeps = {
-  signedUrl: (publicId) =>
-    cloudinary.url(publicId, {
-      resource_type: "raw",
-      type: "upload",
-      sign_url: true,
-      secure: true,
-      expires_at: Math.round(Date.now() / 1000) + 600,
-    }),
-  fetch: (...args) => fetch(...args),
+  open: openCv,
   save: (id, cvText) => prisma.application.update({ where: { id }, data: { cvText, cvTextAt: new Date() } }),
   extract: extractResumeText,
 };
 
-async function download(url: string, doFetch: typeof fetch): Promise<Uint8Array> {
+async function download(publicId: string, open: CvDeps["open"]): Promise<Uint8Array> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
   try {
-    const res = await doFetch(url, { signal: ctrl.signal });
+    const res = await open(publicId, ctrl.signal);
     if (!res.ok) throw new Error(`CV download failed with ${res.status}`);
     const size = Number(res.headers.get("content-length") ?? 0);
     if (size > MAX_RESUME_BYTES) throw new Error("CV is over 5 MB");
@@ -60,7 +50,7 @@ async function download(url: string, doFetch: typeof fetch): Promise<Uint8Array>
 async function readAndSave(app: CvSource, deps: CvDeps): Promise<string> {
   let text = "";
   try {
-    const bytes = await download(deps.signedUrl(app.cvPublicId!), deps.fetch);
+    const bytes = await download(app.cvPublicId!, deps.open);
     text = (await deps.extract(bytes, app.cvFileName ?? "")).text;
   } catch (e) {
     // Unreadable (old .doc, scanned PDF, deleted file): rank on the profile instead.

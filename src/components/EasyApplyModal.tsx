@@ -118,6 +118,7 @@ export default function EasyApplyModal({ job, onClose, onSuccess }: Props) {
         formData.append("signature", sig.signature);
         formData.append("folder", sig.folder);
         formData.append("public_id", sig.public_id);
+        formData.append("type", sig.type);
 
         const uploadRes = await fetch(
           `https://api.cloudinary.com/v1_1/${sig.cloud_name}/raw/upload`,

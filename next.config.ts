@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" },
       ],
+    }, {
+      // CV previews are framed by our own recruiter dashboard.
+      source: "/api/upload/cv",
+      headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }],
     }];
   },
 };

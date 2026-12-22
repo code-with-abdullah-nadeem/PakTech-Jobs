@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({ prisma: { application: { update: vi.fn() } } }));
-vi.mock("@/lib/cloudinary", () => ({ cloudinary: { url: vi.fn(() => "https://cdn.example/x") } }));
+vi.mock("@/lib/cloudinary", () => ({ cloudinary: {} }));
 
 import { cvCharsPerCandidate, cvExcerpt, getCvTexts, type CvDeps, type CvSource } from "@/lib/resume/applicationCv";
 import { extractResumeText } from "@/lib/resume/extractText";
@@ -15,13 +15,12 @@ function deps(files: Record<string, Uint8Array | number>): CvDeps & { saved: Rec
   const saved: Record<string, string> = {};
   return {
     saved,
-    signedUrl: (publicId) => `https://cdn.example/${publicId}`,
-    fetch: vi.fn(async (url: string | URL | Request) => {
-      const id = String(url).split("/").pop()!;
+    open: vi.fn(async (publicId: string) => {
+      const id = publicId.split("/").pop()!;
       const f = files[id];
       if (typeof f === "number") return new Response("no", { status: f });
       return new Response(f as BodyInit, { status: 200 });
-    }) as unknown as typeof fetch,
+    }),
     save: vi.fn(async (id: string, text: string) => { saved[id] = text; }),
     extract: extractResumeText,
   };
@@ -41,7 +40,7 @@ describe("getCvTexts", () => {
     const d = deps({});
     const out = await getCvTexts([app("a", { cvText: "Saved CV text about Go and Kubernetes", cvTextAt: new Date() })], d);
     expect(out.get("a")).toMatch(/Kubernetes/);
-    expect(d.fetch).not.toHaveBeenCalled();
+    expect(d.open).not.toHaveBeenCalled();
     expect(d.save).not.toHaveBeenCalled();
   });
 
@@ -59,7 +58,7 @@ describe("getCvTexts", () => {
     const d = deps({});
     const out = await getCvTexts([app("none", { cvPublicId: null }), app("tried", { cvText: "", cvTextAt: new Date() })], d);
     expect(out.size).toBe(0);
-    expect(d.fetch).not.toHaveBeenCalled();
+    expect(d.open).not.toHaveBeenCalled();
   });
 
   it("still returns text when saving fails", async () => {

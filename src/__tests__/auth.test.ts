@@ -14,7 +14,16 @@ vi.mock("@/lib/prisma", () => ({
       findUnique: vi.fn(),
       create: vi.fn(),
     },
+    notification: { create: vi.fn() },
   },
+}));
+
+process.env.NEXTAUTH_SECRET ||= "test-only-secret";
+vi.mock("@/lib/outreach/leads", () => ({ markLeadConverted: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/lib/email", () => ({ sendEmail: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/lib/adminAlerts", async (orig) => ({
+  ...(await orig<typeof import("@/lib/adminAlerts")>()),
+  notifyAdmins: vi.fn().mockResolvedValue(undefined),
 }));
 
 // ---------------------------------------------------------------------------
@@ -23,6 +32,14 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/auth", () => ({
   auth: vi.fn((handler: (req: unknown) => unknown) => handler),
 }));
+
+// The middleware builds its own wrapper from next-auth; make it a pass-through.
+vi.mock("next-auth", () => ({
+  default: () => ({ auth: (handler: unknown) => handler }),
+}));
+
+// Five sign-ups per hour would trip partway through this file.
+vi.mock("@/lib/rateLimit", () => ({ rateLimit: vi.fn().mockResolvedValue(null) }));
 
 // ---------------------------------------------------------------------------
 // Imports (after mocks are registered)
@@ -54,7 +71,8 @@ async function makeRegisterRequest(body: unknown) {
   return new NextRequest("http://localhost/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    // A real form sends when it was opened; the route rejects instant posts.
+    body: JSON.stringify({ startedAt: Date.now() - 10_000, ...(body as object) }),
   });
 }
 

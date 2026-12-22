@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { emitToUser } from "@/lib/socketio";
+import { isOwnCvId } from "@/lib/cvAccess";
 import { rateLimitByUser, RATE_LIMITS } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
@@ -38,6 +39,10 @@ export async function POST(req: NextRequest) {
     cvPublicId,
     cvFileName,
   } = body as Record<string, unknown>;
+
+  if (typeof cvPublicId === "string" && cvPublicId && !isOwnCvId(cvPublicId, session.user.id)) {
+    return NextResponse.json({ error: "Invalid CV upload" }, { status: 400 });
+  }
 
   if (!jobPostId || typeof jobPostId !== "string") {
     return NextResponse.json({ error: "jobPostId is required" }, { status: 400 });
@@ -207,7 +212,10 @@ export async function GET(_req: NextRequest) {
         },
       });
 
-      return NextResponse.json(applications);
+      // Notes are shared with the applicant only as rejection feedback.
+      return NextResponse.json(
+        applications.map((a) => (a.stage === "REJECTED" ? a : { ...a, recruiterNotes: null }))
+      );
     }
 
     if (role === "RECRUITER") {

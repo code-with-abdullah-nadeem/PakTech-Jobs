@@ -62,8 +62,7 @@ export async function rateLimit(
 
     return null; // allowed
   } catch {
-    // If Redis is down, fail open (don't block requests)
-    return null;
+    return memoryLimit(key, config);
   }
 }
 
@@ -91,8 +90,26 @@ export async function rateLimitByUser(
     await redis.expire(key, config.windowSeconds * 2);
     return null;
   } catch {
-    return null;
+    return memoryLimit(key, config);
   }
+}
+
+// Used only while Redis is unreachable. Per server instance, so weaker than
+// Redis, but it never leaves login or OTP unlimited.
+const memory = new Map<string, number[]>();
+
+function memoryLimit(key: string, config: RateLimitConfig): NextResponse | null {
+  const now = Date.now();
+  const hits = (memory.get(key) ?? []).filter((t) => t > now - config.windowSeconds * 1000);
+  if (hits.length >= config.limit) {
+    return NextResponse.json(
+      { error: config.message || "Too many requests. Please try again later." },
+      { status: 429 }
+    );
+  }
+  if (memory.size > 10_000) memory.clear();
+  memory.set(key, [...hits, now]);
+  return null;
 }
 
 // ── Pre-configured rate limiters ──────────────────────────────────────────────

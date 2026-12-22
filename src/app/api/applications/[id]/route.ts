@@ -93,7 +93,9 @@ export async function GET(
     if (application.applicant.id !== session.user.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    return NextResponse.json(application);
+    return NextResponse.json(
+      application.stage === "REJECTED" ? application : { ...application, recruiterNotes: null }
+    );
   }
 
   return NextResponse.json({ error: "Forbidden" }, { status: 403 });

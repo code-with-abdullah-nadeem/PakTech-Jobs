@@ -1,8 +1,8 @@
 import NextAuth, { type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import LinkedIn from "next-auth/providers/linkedin";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { rateLimitByUser, RATE_LIMITS } from "@/lib/rateLimit";
 import type { Role } from "@prisma/client";
 
 // Extend the built-in session/token types to include role
@@ -29,17 +29,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         if (!credentials?.email || !credentials?.password) return null;
+        const password = credentials.password as string;
+        if (password.length > 128) return null;
+
+        // 10 tries per 15 minutes per network + account. Keyed on both so a
+        // stranger can't lock someone else out.
+        const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+        const key = `${ip}:${String(credentials.email).toLowerCase().slice(0, 254)}`;
+        if (await rateLimitByUser(key, RATE_LIMITS.auth)) return null;
 
         const user = await prisma.user.findUnique({
           where: { email: credentials.email as string },
         });
 
-        if (!user || !user.passwordHash) return null;
+        if (!user || !user.passwordHash || user.suspended) return null;
 
         const isValid = await bcrypt.compare(
-          credentials.password as string,
+          password,
           user.passwordHash
         );
 
@@ -53,10 +61,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         };
       },
     }),
-    LinkedIn({
-      clientId: process.env.LINKEDIN_CLIENT_ID!,
-      clientSecret: process.env.LINKEDIN_CLIENT_SECRET!,
-    }),
   ],
   session: { strategy: "jwt" },
   callbacks: {
@@ -64,6 +68,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id as string;
         token.role = user.role as Role;
+      } else if (token.id) {
+        // Re-check on every use so suspension or a role change applies at once.
+        const current = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { role: true, suspended: true },
+        });
+        if (!current || current.suspended) return null;
+        token.role = current.role;
       }
       return token;
     },

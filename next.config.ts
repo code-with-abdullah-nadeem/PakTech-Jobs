@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Next 16.1 skipped test files when type-checking builds; keep it that way.
+  typescript: { tsconfigPath: "tsconfig.build.json" },
   async headers() {
     return [{
       source: "/:path*",

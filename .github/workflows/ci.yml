@@ -17,5 +17,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx tsc --noEmit
+      - run: npx tsc --noEmit -p tsconfig.build.json
       - run: npm test

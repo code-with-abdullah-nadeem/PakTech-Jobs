@@ -50,7 +50,8 @@ export async function GET(req: NextRequest) {
   ]);
 
   const csv = [headers, ...rows]
-    .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+    // A leading = + - @ makes Excel run the cell as a formula; a quote mark stops that.
+    .map(row => row.map(cell => `"${String(cell).replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`).join(","))
     .join("\n");
 
   return new NextResponse(csv, {

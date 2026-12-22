@@ -68,6 +68,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Public sign-up can never create an ADMIN (or any unknown role).
+  if (role !== "APPLICANT" && role !== "RECRUITER") {
+    return NextResponse.json({ error: "Invalid account type" }, { status: 400 });
+  }
+  if (typeof name !== "string" || name.length > 100 || (typeof password === "string" && password.length > 128)) {
+    return NextResponse.json({ error: "Name or password is too long" }, { status: 400 });
+  }
+
   // Basic field validation
   if (!email || !password || !name) {
     return NextResponse.json(

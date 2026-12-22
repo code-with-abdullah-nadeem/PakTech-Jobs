@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/escapeHtml";
 import { Resend } from "resend";
 
 // Created on first send, not at import: the constructor throws without a key,
@@ -83,8 +84,8 @@ export function stageChangeEmail(opts: {
   return `
     <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
       <h2 style="color:#0a66c2">${headline}</h2>
-      <p>Hi ${opts.applicantName},</p>
-      <p>Your application for <strong>${opts.jobTitle}</strong> at <strong>${opts.company}</strong> has been updated.</p>
+      <p>Hi ${escapeHtml(opts.applicantName)},</p>
+      <p>Your application for <strong>${escapeHtml(opts.jobTitle)}</strong> at <strong>${escapeHtml(opts.company)}</strong> has been updated.</p>
       <p>New status: <strong>${opts.newStage}</strong></p>
       <a href="${process.env.NEXTAUTH_URL}/dashboard" style="display:inline-block;margin-top:16px;padding:12px 24px;background:#0a66c2;color:white;border-radius:8px;text-decoration:none">View Application</a>
       <p style="margin-top:24px;color:#6b7280;font-size:12px">PakTechJobs · Pakistan's #1 Tech Job Board</p>
@@ -102,8 +103,8 @@ export function interviewInviteEmail(opts: {
   return `
     <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
       <h2 style="color:#0a66c2">Interview Invitation 🎯</h2>
-      <p>Hi ${opts.applicantName},</p>
-      <p>You've been invited to interview for <strong>${opts.jobTitle}</strong> at <strong>${opts.company}</strong>.</p>
+      <p>Hi ${escapeHtml(opts.applicantName)},</p>
+      <p>You've been invited to interview for <strong>${escapeHtml(opts.jobTitle)}</strong> at <strong>${escapeHtml(opts.company)}</strong>.</p>
       <p>Please select one of the following time slots:</p>
       <ul>${slotList}</ul>
       <a href="${process.env.NEXTAUTH_URL}/dashboard/interviews" style="display:inline-block;margin-top:16px;padding:12px 24px;background:#0a66c2;color:white;border-radius:8px;text-decoration:none">Select Time Slot</a>
@@ -120,8 +121,8 @@ export function offerEmail(opts: {
   return `
     <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
       <h2 style="color:#f59e0b">Congratulations! You have an offer 🏆</h2>
-      <p>Hi ${opts.applicantName},</p>
-      <p><strong>${opts.company}</strong> has extended an offer for <strong>${opts.jobTitle}</strong>.</p>
+      <p>Hi ${escapeHtml(opts.applicantName)},</p>
+      <p><strong>${escapeHtml(opts.company)}</strong> has extended an offer for <strong>${escapeHtml(opts.jobTitle)}</strong>.</p>
       <a href="${process.env.NEXTAUTH_URL}/dashboard" style="display:inline-block;margin-top:16px;padding:12px 24px;background:#f59e0b;color:white;border-radius:8px;text-decoration:none">View Details</a>
       <p style="margin-top:24px;color:#6b7280;font-size:12px">PakTechJobs · Pakistan's #1 Tech Job Board</p>
     </div>

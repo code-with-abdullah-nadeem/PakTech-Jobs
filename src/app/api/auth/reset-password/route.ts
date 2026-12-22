@@ -14,6 +14,8 @@ export async function POST(req: NextRequest) {
   const password = typeof body.password === "string" ? body.password : "";
   if (password.length < 8) return NextResponse.json({ error: "Use at least 8 characters" }, { status: 400 });
 
+  if (password.length > 128) return NextResponse.json({ error: "Use at most 128 characters" }, { status: 400 });
+
   const invalid = NextResponse.json({ error: "This reset link has expired or was already used. Ask for a new one." }, { status: 400 });
   const parsed = readPasswordResetToken(token);
   if (!parsed) return invalid;

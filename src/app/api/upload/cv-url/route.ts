@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { cloudinary } from "@/lib/cloudinary";
+import { prisma } from "@/lib/prisma";
+import { isOwnCvId } from "@/lib/cvAccess";
 
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -14,6 +16,18 @@ export async function GET(req: NextRequest) {
   const publicId = req.nextUrl.searchParams.get("publicId");
   if (!publicId) {
     return NextResponse.json({ error: "publicId is required" }, { status: 400 });
+  }
+
+  // Applicants: only their own uploads. Recruiters: only CVs sent to their own jobs.
+  const allowed =
+    session.user.role === "APPLICANT"
+      ? isOwnCvId(publicId, session.user.id)
+      : !!(await prisma.application.findFirst({
+          where: { cvPublicId: publicId, jobPost: { recruiterId: session.user.id } },
+          select: { id: true },
+        }));
+  if (!allowed) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   try {

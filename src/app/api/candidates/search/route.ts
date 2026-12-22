@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
   const experienceLevel = searchParams.get("experienceLevel") ?? undefined;
 
   // 5. Fetch all applicants (with optional experienceLevel filter at DB level)
-  const whereClause: Record<string, unknown> = { role: "APPLICANT" };
+  const whereClause: Record<string, unknown> = { role: "APPLICANT", openToOpportunities: true, suspended: false };
   if (experienceLevel) {
     whereClause.experienceLevel = experienceLevel;
   }

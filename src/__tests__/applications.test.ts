@@ -70,6 +70,7 @@ const ACTIVE_JOB = {
   id: "job-1",
   isActive: true,
   isClosed: false,
+  requiredFields: [],
   recruiter: { id: "recruiter-1", avgResponseTimeHours: 24 },
 };
 

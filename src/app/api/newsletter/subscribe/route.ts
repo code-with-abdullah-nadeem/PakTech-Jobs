@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { escapeHtml } from "@/lib/escapeHtml";
 import { sendEmail } from "@/lib/email";
 import { rateLimit } from "@/lib/rateLimit";
 
@@ -14,7 +15,8 @@ export async function POST(req: NextRequest) {
 
   const { email, skill, jobType } = body as Record<string, string>;
 
-  if (!email || !email.includes("@")) {
+  const text = (v: unknown) => v === undefined || (typeof v === "string" && v.length <= 60);
+  if (typeof email !== "string" || email.length > 254 || !/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(email) || !text(skill) || !text(jobType)) {
     return NextResponse.json({ error: "Valid email required" }, { status: 400 });
   }
 
@@ -23,7 +25,7 @@ export async function POST(req: NextRequest) {
     <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px">
       <h2 style="color:#10b981">Welcome to PakTechJobs Weekly! 🎉</h2>
       <p>You're now subscribed to Pakistan's best tech job digest.</p>
-      <p>Every week you'll receive curated <strong>${skill || "tech"}</strong> jobs${jobType && jobType !== "Both" ? ` (${jobType.toLowerCase()})` : ""} straight to your inbox.</p>
+      <p>Every week you'll receive curated <strong>${escapeHtml(skill || "tech")}</strong> jobs${jobType && jobType !== "Both" ? ` (${escapeHtml(jobType.toLowerCase())})` : ""} straight to your inbox.</p>
       <h3 style="color:#10b981">While you wait, explore now:</h3>
       <ul>
         <li><a href="https://www.paktechjobs.com/jobs" style="color:#10b981">Browse all current jobs →</a></li>
@@ -48,7 +50,7 @@ export async function POST(req: NextRequest) {
   sendEmail({
     to: "paktechhjobs@gmail.com",
     subject: `New Newsletter Subscriber: ${email}`,
-    html: `<p>New subscriber: <strong>${email}</strong><br>Skill: ${skill || "Not specified"}<br>Job type: ${jobType || "Not specified"}</p>`,
+    html: `<p>New subscriber: <strong>${escapeHtml(email)}</strong><br>Skill: ${escapeHtml(skill || "Not specified")}<br>Job type: ${escapeHtml(jobType || "Not specified")}</p>`,
   }).catch(() => {});
 
   return NextResponse.json({ success: true });

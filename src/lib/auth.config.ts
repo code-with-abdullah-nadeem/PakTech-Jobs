@@ -1,14 +1,8 @@
 import type { NextAuthConfig } from "next-auth";
-import LinkedIn from "next-auth/providers/linkedin";
 import type { Role } from "@prisma/client";
 
 export const authConfig: NextAuthConfig = {
-  providers: [
-    LinkedIn({
-      clientId: process.env.LINKEDIN_CLIENT_ID!,
-      clientSecret: process.env.LINKEDIN_CLIENT_SECRET!,
-    }),
-  ],
+  providers: [],
   session: { strategy: "jwt" },
   callbacks: {
     jwt({ token, user }) {

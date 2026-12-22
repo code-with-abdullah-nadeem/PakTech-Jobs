@@ -15,8 +15,18 @@ vi.mock("@/lib/prisma", () => ({
       create: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
+      count: vi.fn(),
+    },
+    user: {
+      findUnique: vi.fn(),
     },
   },
+}));
+
+// These tests post many jobs as one recruiter; the limiter is tested elsewhere.
+vi.mock("@/lib/rateLimit", () => ({
+  rateLimitByUser: vi.fn().mockResolvedValue(null),
+  RATE_LIMITS: { jobPost: {} },
 }));
 
 vi.mock("@/lib/auth", () => ({

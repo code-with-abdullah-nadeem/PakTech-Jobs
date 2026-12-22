@@ -22,8 +22,8 @@
     "ioredis": "^5.10.1",
     "mammoth": "^1.13.1",
     "nanoid": "^5.1.7",
-    "next": "16.1.6",
-    "next-auth": "^5.0.0-beta.30",
+    "next": "^16.5.3",
+    "next-auth": "^5.0.0-beta.32",
     "preact": "^10.25.4",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -32,7 +32,7 @@
     "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3",
     "unpdf": "^3.1.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@prisma/client": "^5.22.0",
@@ -43,7 +43,7 @@
     "@vitest/coverage-v8": "^4.1.2",
     "dotenv": "^17.4.0",
     "eslint": "^9",
-    "eslint-config-next": "16.1.6",
+    "eslint-config-next": "^16.5.3",
     "fast-check": "^4.6.0",
     "jszip": "^3.10.2",
     "prisma": "^5.22.0",
